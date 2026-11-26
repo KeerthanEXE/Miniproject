@@ -1,0 +1,5400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="QueueZero — Skip physical waiting rooms at clinics, service centres, and public offices with live virtual queues, smart arrival alerts, and instant digital passes." />
+  <title>QueueZero — Wait Anywhere. Arrive Right on Your Turn.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS & BASE RESET
+       ========================================================================== */
+    :root {
+      --bg-page: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --bg-dark: #0f172a;
+      --bg-dark-elevated: #1e293b;
+
+      --text-primary: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #64748b;
+      --text-inverse: #f8fafc;
+
+      --accent: #0f766e;
+      --accent-hover: #0d9488;
+      --accent-bright: #14b8a6;
+      --accent-soft: #ccfbf1;
+      --accent-tint: rgba(15, 118, 110, 0.08);
+
+      --success: #059669;
+      --success-bg: #d1fae5;
+      --warning: #b45309;
+      --warning-bg: #fef3c7;
+      --danger: #be123c;
+      --danger-bg: #ffe4e6;
+      --info: #0369a1;
+      --info-bg: #e0f2fe;
+
+      --border-subtle: rgba(15, 23, 42, 0.08);
+      --border-strong: rgba(15, 23, 42, 0.16);
+      --ring-focus: 0 0 0 4px rgba(13, 148, 136, 0.18);
+
+      --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-sm: 0 2px 8px -2px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 12px 30px -8px rgba(15, 23, 42, 0.1), 0 4px 10px -4px rgba(15, 23, 42, 0.05);
+      --shadow-lg: 0 24px 50px -12px rgba(15, 23, 42, 0.16), 0 8px 20px -6px rgba(15, 23, 42, 0.08);
+
+      --radius-sm: 10px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --radius-xl: 28px;
+      --radius-pill: 9999px;
+
+      --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+      --header-height: 74px;
+      --container-max: 1200px;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: calc(var(--header-height) + 18px);
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.6;
+      color: var(--text-secondary);
+      background-color: var(--bg-page);
+      overflow-x: clip;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    h1, h2, h3, h4 {
+      margin: 0;
+      font-family: var(--font-display);
+      color: var(--text-primary);
+      letter-spacing: -0.025em;
+      line-height: 1.18;
+    }
+
+    p {
+      margin: 0;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button, input, select, textarea {
+      font: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    ul, ol {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    img, svg {
+      display: block;
+      max-width: 100%;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .skip-link {
+      position: fixed;
+      top: -100px;
+      left: 16px;
+      z-index: 2000;
+      padding: 10px 18px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-dark);
+      color: var(--text-inverse);
+      font-weight: 600;
+      font-size: 0.875rem;
+      transition: top 0.2s ease;
+    }
+
+    .skip-link:focus {
+      top: 16px;
+      outline: 2px solid var(--accent-bright);
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent-hover);
+      outline-offset: 2px;
+    }
+
+    /* ==========================================================================
+       2. LAYOUT & SHARED UI PRIMITIVES
+       ========================================================================== */
+    .container {
+      width: 100%;
+      max-width: var(--container-max);
+      margin-inline: auto;
+      padding-inline: 20px;
+    }
+
+    @media (min-width: 768px) {
+      .container {
+        padding-inline: 32px;
+      }
+    }
+
+    .section {
+      padding-block: 72px;
+      position: relative;
+    }
+
+    .section--white {
+      background-color: var(--bg-surface);
+      border-top: 1px solid var(--border-subtle);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .section--subtle {
+      background-color: var(--bg-subtle);
+    }
+
+    @media (min-width: 960px) {
+      .section {
+        padding-block: 96px;
+      }
+    }
+
+    .section-header {
+      max-width: 680px;
+      margin-bottom: 40px;
+    }
+
+    .section-header--center {
+      margin-inline: auto;
+      text-align: center;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: var(--radius-pill);
+      background: var(--accent-tint);
+      color: var(--accent);
+      font-size: 0.8125rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+    }
+
+    .section-title {
+      font-size: clamp(1.75rem, 3.2vw, 2.5rem);
+      font-weight: 800;
+      margin-bottom: 14px;
+    }
+
+    .section-subtitle {
+      font-size: 1.0625rem;
+      color: var(--text-muted);
+      line-height: 1.65;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 10px 20px;
+      border-radius: var(--radius-pill);
+      border: 1px solid transparent;
+      font-weight: 600;
+      font-size: 0.9375rem;
+      line-height: 1;
+      transition: transform 0.18s var(--ease-out), background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, color 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px) scale(0.99);
+    }
+
+    .btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .btn--primary {
+      background: var(--accent);
+      color: #ffffff;
+      box-shadow: 0 6px 18px -4px rgba(15, 118, 110, 0.42);
+    }
+
+    .btn--primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      transform: translateY(-1px);
+      box-shadow: 0 10px 24px -4px rgba(13, 148, 136, 0.48);
+    }
+
+    .btn--secondary {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow-xs);
+    }
+
+    .btn--secondary:hover:not(:disabled) {
+      background: var(--bg-subtle);
+      border-color: rgba(15, 23, 42, 0.28);
+      transform: translateY(-1px);
+    }
+
+    .btn--ghost {
+      background: transparent;
+      color: var(--text-secondary);
+      border-color: transparent;
+    }
+
+    .btn--ghost:hover:not(:disabled) {
+      background: rgba(15, 23, 42, 0.05);
+      color: var(--text-primary);
+    }
+
+    .btn--danger-soft {
+      background: var(--danger-bg);
+      color: var(--danger);
+    }
+
+    .btn--danger-soft:hover:not(:disabled) {
+      background: #fecdd3;
+    }
+
+    .btn--lg {
+      min-height: 50px;
+      padding: 13px 26px;
+      font-size: 1rem;
+    }
+
+    .btn--sm {
+      min-height: 36px;
+      padding: 7px 14px;
+      font-size: 0.84375rem;
+    }
+
+    .btn--block {
+      width: 100%;
+    }
+
+    /* Status & Category Pills */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      font-size: 0.75rem;
+      font-weight: 600;
+      line-height: 1.2;
+    }
+
+    .badge--quiet {
+      background: var(--success-bg);
+      color: var(--success);
+    }
+
+    .badge--moderate {
+      background: var(--warning-bg);
+      color: var(--warning);
+    }
+
+    .badge--busy {
+      background: var(--danger-bg);
+      color: var(--danger);
+    }
+
+    .badge--info {
+      background: var(--info-bg);
+      color: var(--info);
+    }
+
+    .badge--neutral {
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .live-dot--pulse::after {
+      content: "";
+      position: absolute;
+      inset: -3px;
+      border-radius: 50%;
+      background: currentColor;
+      opacity: 0.35;
+      animation: pulseRing 2s ease-out infinite;
+    }
+
+    @keyframes pulseRing {
+      0% { transform: scale(0.8); opacity: 0.55; }
+      75%, 100% { transform: scale(2.1); opacity: 0; }
+    }
+
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid currentColor;
+      border-right-color: transparent;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Scroll Reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.55s var(--ease-out), transform 0.55s var(--ease-out);
+    }
+
+    .reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .reveal { opacity: 1; transform: none; transition: none; }
+      .live-dot--pulse::after { animation: none; }
+    }
+
+    /* ==========================================================================
+       3. STICKY HEADER & MOBILE NAVIGATION
+       ========================================================================== */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 900;
+      height: var(--header-height);
+      background: rgba(248, 250, 252, 0.85);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid transparent;
+      transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .site-header.is-scrolled {
+      background: rgba(255, 255, 255, 0.94);
+      border-bottom-color: var(--border-subtle);
+      box-shadow: var(--shadow-xs);
+    }
+
+    .nav-bar {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 1.25rem;
+      letter-spacing: -0.03em;
+      color: var(--text-primary);
+      flex-shrink: 0;
+    }
+
+    .brand-mark {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, var(--accent) 0%, #0d9488 100%);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 6px 14px -4px rgba(15, 118, 110, 0.45);
+    }
+
+    .nav-links {
+      display: none;
+      align-items: center;
+      gap: 4px;
+    }
+
+    @media (min-width: 960px) {
+      .nav-links {
+        display: flex;
+      }
+    }
+
+    .nav-link {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: var(--radius-pill);
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      transition: color 0.18s ease, background-color 0.18s ease;
+    }
+
+    .nav-link:hover {
+      color: var(--text-primary);
+      background: rgba(15, 23, 42, 0.045);
+    }
+
+    .nav-link.is-active {
+      color: var(--accent);
+      background: var(--accent-tint);
+      font-weight: 600;
+    }
+
+    .nav-ticket-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 20px;
+      height: 20px;
+      padding-inline: 6px;
+      border-radius: var(--radius-pill);
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 0.72rem;
+      font-weight: 700;
+      font-family: var(--font-mono);
+    }
+
+    .nav-ticket-pill[hidden] {
+      display: none;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .nav-cta-desktop {
+      display: none;
+    }
+
+    @media (min-width: 640px) {
+      .nav-cta-desktop {
+        display: inline-flex;
+      }
+    }
+
+    .hamburger-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+    }
+
+    @media (min-width: 960px) {
+      .hamburger-btn {
+        display: none;
+      }
+    }
+
+    .mobile-menu {
+      position: fixed;
+      top: var(--header-height);
+      inset-inline: 0;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-lg);
+      padding: 16px 20px 24px;
+      display: grid;
+      gap: 6px;
+      transform: translateY(-12px);
+      opacity: 0;
+      visibility: hidden;
+      transition: transform 0.22s var(--ease-out), opacity 0.22s ease, visibility 0.22s;
+      z-index: 890;
+    }
+
+    .mobile-menu.is-open {
+      transform: translateY(0);
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .mobile-nav-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .mobile-nav-link.is-active {
+      background: var(--accent-tint);
+      color: var(--accent);
+    }
+
+    @media (min-width: 960px) {
+      .mobile-menu {
+        display: none;
+      }
+    }
+
+    /* ==========================================================================
+       3B. LIVE WAIT & SPOT TIME MARQUEE BAR
+       ========================================================================== */
+    .wait-marquee-bar {
+      background: #0b1220;
+      color: #e2e8f0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 0.8125rem;
+      position: relative;
+      z-index: 800;
+    }
+
+    .marquee-inner {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      height: 44px;
+    }
+
+    .marquee-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      background: rgba(20, 184, 166, 0.14);
+      border: 1px solid rgba(20, 184, 166, 0.35);
+      color: #5eead4;
+      font-family: var(--font-display);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .marquee-label-ext {
+      display: none;
+    }
+
+    @media (min-width: 560px) {
+      .marquee-label-ext {
+        display: inline;
+      }
+    }
+
+    .marquee-viewport {
+      position: relative;
+      flex: 1;
+      overflow: hidden;
+      mask-image: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+      -webkit-mask-image: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+    }
+
+    .marquee-track {
+      display: flex;
+      width: max-content;
+      animation: marqueeScroll 42s linear infinite;
+    }
+
+    .wait-marquee-bar:hover .marquee-track,
+    .wait-marquee-bar:focus-within .marquee-track,
+    .wait-marquee-bar.is-paused .marquee-track {
+      animation-play-state: paused;
+    }
+
+    .marquee-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-right: 10px;
+    }
+
+    .marquee-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      color: #f1f5f9;
+      white-space: nowrap;
+      transition: background-color 0.16s ease, border-color 0.16s ease;
+    }
+
+    .marquee-chip:hover {
+      background: rgba(255, 255, 255, 0.11);
+      border-color: rgba(94, 234, 212, 0.4);
+    }
+
+    .marquee-chip--mine {
+      background: rgba(20, 184, 166, 0.18);
+      border-color: rgba(94, 234, 212, 0.45);
+      color: #ffffff;
+    }
+
+    .marquee-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .marquee-dot--quiet { background: #34d399; }
+    .marquee-dot--moderate { background: #fbbf24; }
+    .marquee-dot--busy { background: #fb7185; }
+    .marquee-dot--mine { background: #5eead4; }
+
+    .marquee-chip-time {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: #5eead4;
+    }
+
+    .marquee-chip-sep {
+      color: rgba(226, 232, 240, 0.35);
+    }
+
+    .marquee-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      color: #cbd5e1;
+      font-size: 0.72rem;
+      flex-shrink: 0;
+      transition: background-color 0.16s ease, color 0.16s ease;
+    }
+
+    .marquee-toggle-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+    }
+
+    @keyframes marqueeScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .marquee-track { animation: none; }
+      .marquee-viewport { overflow-x: auto; mask-image: none; -webkit-mask-image: none; }
+    }
+
+    /* ==========================================================================
+       4. HERO SECTION
+       ========================================================================== */
+    .hero {
+      padding-block: 44px 64px;
+      position: relative;
+      overflow: hidden;
+      background:
+        radial-gradient(900px 460px at 85% -10%, rgba(20, 184, 166, 0.14), transparent 65%),
+        radial-gradient(700px 420px at 10% 10%, rgba(15, 118, 110, 0.08), transparent 60%),
+        var(--bg-page);
+    }
+
+    @media (min-width: 960px) {
+      .hero {
+        padding-block: 68px 84px;
+      }
+    }
+
+    .hero-grid {
+      display: grid;
+      gap: 40px;
+      align-items: center;
+    }
+
+    @media (min-width: 960px) {
+      .hero-grid {
+        grid-template-columns: 1.08fr 0.92fr;
+        gap: 52px;
+      }
+    }
+
+    .hero-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px 6px 10px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-xs);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 20px;
+    }
+
+    .hero-pill-dot {
+      color: var(--success);
+    }
+
+    .hero-title {
+      font-size: clamp(2.25rem, 5vw, 3.65rem);
+      font-weight: 800;
+      line-height: 1.07;
+      letter-spacing: -0.035em;
+      margin-bottom: 20px;
+    }
+
+    .hero-title-accent {
+      background: linear-gradient(125deg, var(--accent) 0%, #0d9488 55%, #0284c7 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .hero-desc {
+      font-size: 1.125rem;
+      color: var(--text-secondary);
+      max-width: 560px;
+      margin-bottom: 28px;
+      line-height: 1.65;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 32px;
+    }
+
+    .hero-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border-subtle);
+      max-width: 520px;
+    }
+
+    .hero-metric-val {
+      font-family: var(--font-display);
+      font-size: clamp(1.125rem, 3.5vw, 1.375rem);
+      font-weight: 800;
+      color: var(--text-primary);
+      line-height: 1.2;
+    }
+
+    .hero-metric-label {
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Hero Live Pass Widget */
+    .hero-stage {
+      position: relative;
+    }
+
+    .hero-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-lg);
+      padding: 24px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .hero-card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 16px;
+      border-bottom: 1px dashed var(--border-strong);
+      margin-bottom: 18px;
+    }
+
+    .hero-token-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .hero-token-num {
+      font-family: var(--font-mono);
+      font-size: 1.875rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1;
+    }
+
+    .hero-venue-title {
+      font-weight: 700;
+      font-size: 1.0625rem;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+    }
+
+    .hero-venue-sub {
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+    }
+
+    .hero-eta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .hero-eta-box {
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .hero-eta-box--accent {
+      background: var(--accent-tint);
+      border-color: rgba(15, 118, 110, 0.2);
+    }
+
+    .hero-eta-k {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .hero-eta-v {
+      font-family: var(--font-display);
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      margin-top: 2px;
+    }
+
+    .hero-eta-box--accent .hero-eta-v {
+      color: var(--accent);
+    }
+
+    .hero-progress-track {
+      height: 8px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-subtle);
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+
+    .hero-progress-fill {
+      height: 100%;
+      border-radius: var(--radius-pill);
+      background: linear-gradient(90deg, var(--accent) 0%, var(--accent-bright) 100%);
+      transition: width 0.5s var(--ease-out);
+    }
+
+    .hero-card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border-subtle);
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+    }
+
+    /* Trust Strip */
+    .trust-strip {
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border-subtle);
+      border-bottom: 1px solid var(--border-subtle);
+      padding-block: 22px;
+    }
+
+    .trust-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px 32px;
+    }
+
+    .trust-label {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .trust-logos {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 18px 34px;
+      color: #64748b;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .trust-logo-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      opacity: 0.86;
+    }
+
+    /* ==========================================================================
+       5. BENEFITS & COMPARISON
+       ========================================================================== */
+    .benefits-grid {
+      display: grid;
+      gap: 20px;
+      margin-bottom: 40px;
+    }
+
+    @media (min-width: 640px) {
+      .benefits-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (min-width: 960px) {
+      .benefits-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .feature-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 26px;
+      box-shadow: var(--shadow-xs);
+      transition: transform 0.24s var(--ease-out), box-shadow 0.24s ease, border-color 0.24s ease;
+    }
+
+    .feature-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-md);
+      border-color: rgba(15, 118, 110, 0.22);
+    }
+
+    .feature-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 13px;
+      background: var(--accent-tint);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      margin-bottom: 16px;
+    }
+
+    .feature-title {
+      font-size: 1.125rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .feature-text {
+      font-size: 0.9375rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+
+    .compare-grid {
+      display: grid;
+      gap: 20px;
+    }
+
+    @media (min-width: 768px) {
+      .compare-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .compare-box {
+      border-radius: var(--radius-lg);
+      padding: 26px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .compare-box--old {
+      background: #fff1f2;
+      border-color: #fecdd3;
+    }
+
+    .compare-box--new {
+      background: #ecfdf5;
+      border-color: #a7f3d0;
+    }
+
+    .compare-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 1.125rem;
+      margin-bottom: 14px;
+    }
+
+    .compare-list {
+      display: grid;
+      gap: 10px;
+      font-size: 0.9375rem;
+    }
+
+    .compare-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    /* ==========================================================================
+       6. LIVE QUEUE DIRECTORY
+       ========================================================================== */
+    .queue-controls {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+      display: grid;
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+
+    @media (min-width: 900px) {
+      .queue-controls {
+        grid-template-columns: 1fr auto;
+        align-items: center;
+      }
+    }
+
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .filter-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 38px;
+      padding: 7px 15px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-page);
+      color: var(--text-secondary);
+      font-size: 0.875rem;
+      font-weight: 600;
+      transition: all 0.16s ease;
+    }
+
+    .filter-pill:hover {
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+    }
+
+    .filter-pill.is-active {
+      background: var(--bg-dark);
+      color: #ffffff;
+      border-color: var(--bg-dark);
+    }
+
+    .search-sort-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .search-wrap {
+      position: relative;
+      flex: 1 1 220px;
+      min-width: 200px;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .input-control, .select-control, .textarea-control {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-size: 0.9375rem;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .search-input {
+      padding-left: 40px;
+    }
+
+    .input-control:focus, .select-control:focus, .textarea-control:focus {
+      outline: none;
+      border-color: var(--accent-hover);
+      box-shadow: var(--ring-focus);
+    }
+
+    .input-control.is-invalid, .select-control.is-invalid, .textarea-control.is-invalid {
+      border-color: var(--danger);
+      box-shadow: 0 0 0 3px rgba(190, 18, 60, 0.12);
+    }
+
+    .select-sort {
+      width: auto;
+      min-width: 170px;
+    }
+
+    .venues-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 18px;
+      font-size: 0.875rem;
+      color: var(--text-muted);
+    }
+
+    .venues-grid {
+      display: grid;
+      gap: 20px;
+    }
+
+    @media (min-width: 680px) {
+      .venues-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (min-width: 1040px) {
+      .venues-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .venue-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      box-shadow: var(--shadow-xs);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transition: transform 0.22s var(--ease-out), box-shadow 0.22s ease, border-color 0.22s ease;
+    }
+
+    .venue-card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-md);
+      border-color: rgba(15, 118, 110, 0.25);
+    }
+
+    .venue-card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .venue-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .bookmark-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-page);
+      color: var(--text-muted);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      transition: all 0.16s ease;
+    }
+
+    .bookmark-btn:hover {
+      color: var(--warning);
+      border-color: rgba(180, 83, 9, 0.3);
+    }
+
+    .bookmark-btn.is-saved {
+      background: var(--warning-bg);
+      color: var(--warning);
+      border-color: rgba(180, 83, 9, 0.3);
+    }
+
+    .venue-name {
+      font-size: 1.125rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .venue-address {
+      font-size: 0.84375rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .venue-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .v-stat-k {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .v-stat-v {
+      font-family: var(--font-display);
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      margin-top: 2px;
+    }
+
+    .venue-savings {
+      font-size: 0.8125rem;
+      color: var(--accent);
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .venue-services-line {
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .venue-actions {
+      margin-top: auto;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      padding-top: 4px;
+    }
+
+    .empty-state {
+      background: var(--bg-surface);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 44px 24px;
+      text-align: center;
+      max-width: 580px;
+      margin-inline: auto;
+    }
+
+    .empty-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      background: var(--bg-subtle);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      margin: 0 auto 16px;
+    }
+
+    .empty-title {
+      font-size: 1.2rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .empty-desc {
+      font-size: 0.9375rem;
+      color: var(--text-muted);
+      margin-bottom: 20px;
+    }
+
+    /* ==========================================================================
+       7. MY DIGITAL PASS & QUEUE SIMULATOR
+       ========================================================================== */
+    .pass-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .pass-list {
+      display: grid;
+      gap: 24px;
+    }
+
+    .ticket-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+      display: grid;
+    }
+
+    @media (min-width: 860px) {
+      .ticket-card {
+        grid-template-columns: 1.35fr 0.65fr;
+      }
+    }
+
+    .ticket-main {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    @media (min-width: 640px) {
+      .ticket-main {
+        padding: 26px;
+      }
+    }
+
+    .ticket-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .ticket-code-pill {
+      font-family: var(--font-mono);
+      font-size: 1.375rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      padding: 6px 14px;
+      border-radius: 12px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .ticket-metrics {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    @media (min-width: 560px) {
+      .ticket-metrics {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .t-metric {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .t-metric-k {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .t-metric-v {
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      margin-top: 3px;
+    }
+
+    .stage-steps {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px 8px;
+    }
+
+    @media (min-width: 560px) {
+      .stage-steps {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .stage-step {
+      padding-top: 8px;
+      border-top: 4px solid var(--bg-subtle);
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .stage-step.is-done {
+      border-top-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .stage-step.is-current {
+      border-top-color: var(--success);
+      color: var(--text-primary);
+    }
+
+    .ticket-banner {
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .ticket-banner--ready {
+      background: var(--success-bg);
+      color: var(--success);
+      border: 1px solid #6ee7b7;
+    }
+
+    .ticket-banner--leave {
+      background: var(--warning-bg);
+      color: var(--warning);
+      border: 1px solid #fcd34d;
+    }
+
+    .ticket-banner--wait {
+      background: var(--info-bg);
+      color: var(--info);
+      border: 1px solid #bae6fd;
+    }
+
+    .ticket-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .ticket-stub {
+      background: linear-gradient(165deg, #0f172a 0%, #134e4a 100%);
+      color: #ffffff;
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 14px;
+      border-top: 2px dashed rgba(255, 255, 255, 0.22);
+    }
+
+    @media (min-width: 860px) {
+      .ticket-stub {
+        border-top: none;
+        border-left: 2px dashed rgba(255, 255, 255, 0.22);
+      }
+    }
+
+    .qr-frame {
+      background: #ffffff;
+      padding: 12px;
+      border-radius: 16px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+    }
+
+    .stub-hint {
+      font-size: 0.8125rem;
+      color: rgba(248, 250, 252, 0.78);
+      max-width: 210px;
+    }
+
+    .history-panel {
+      margin-top: 32px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+    }
+
+    .history-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .history-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    /* Wait-Room Arcade Mini-Game */
+    .arcade-panel {
+      margin-top: 32px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-xl);
+      padding: 20px;
+      box-shadow: var(--shadow-md);
+      display: grid;
+      gap: 18px;
+    }
+
+    @media (min-width: 640px) {
+      .arcade-panel {
+        padding: 28px;
+      }
+    }
+
+    @media (min-width: 920px) {
+      .arcade-panel-grid {
+        display: grid;
+        grid-template-columns: 1.25fr 0.75fr;
+        gap: 24px;
+        align-items: center;
+      }
+    }
+
+    .arcade-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .arcade-hud {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .arcade-stat {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+      text-align: center;
+    }
+
+    .arcade-stat-k {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    .arcade-stat-v {
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      margin-top: 2px;
+    }
+
+    .arcade-stage {
+      position: relative;
+      width: 100%;
+      max-width: 540px;
+      margin-inline: auto;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      background: #0b1324;
+      border: 1px solid rgba(15, 23, 42, 0.22);
+      box-shadow: var(--shadow-md);
+    }
+
+    .arcade-canvas {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      touch-action: manipulation;
+      cursor: pointer;
+    }
+
+    .arcade-controls {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr 1fr;
+      gap: 10px;
+      max-width: 540px;
+      margin: 12px auto 0;
+    }
+
+    .arcade-ctrl-btn {
+      min-height: 48px;
+      border-radius: 14px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .arcade-sidebar {
+      display: grid;
+      gap: 14px;
+      margin-top: 18px;
+    }
+
+    @media (min-width: 920px) {
+      .arcade-sidebar {
+        margin-top: 0;
+      }
+    }
+
+    .arcade-tip-box {
+      padding: 16px;
+      border-radius: var(--radius-md);
+      background: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+      font-size: 0.875rem;
+      display: grid;
+      gap: 8px;
+    }
+
+    .history-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+      font-size: 0.875rem;
+    }
+
+    /* ==========================================================================
+       8. TIME-SAVED CALCULATOR & PEAK FORECAST CHART
+       ========================================================================== */
+    .planner-grid {
+      display: grid;
+      gap: 24px;
+    }
+
+    @media (min-width: 960px) {
+      .planner-grid {
+        grid-template-columns: 1fr 1.05fr;
+        align-items: stretch;
+      }
+    }
+
+    .panel-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-xl);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    @media (min-width: 640px) {
+      .panel-card {
+        padding: 28px;
+      }
+    }
+
+    .calc-fields {
+      display: grid;
+      gap: 16px;
+    }
+
+    .field-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+    }
+
+    .range-input {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .calc-results {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      padding: 16px;
+      border-radius: var(--radius-md);
+      background: var(--bg-dark);
+      color: var(--text-inverse);
+    }
+
+    .calc-res-val {
+      font-family: var(--font-display);
+      font-size: clamp(1.1rem, 3.8vw, 1.4rem);
+      font-weight: 800;
+      color: #5eead4;
+    }
+
+    .calc-res-lbl {
+      font-size: 0.75rem;
+      color: #cbd5e1;
+      margin-top: 2px;
+    }
+
+    /* Peak Hour SVG / CSS Chart */
+    .chart-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .bars-wrap {
+      display: grid;
+      grid-template-columns: repeat(11, 1fr);
+      align-items: end;
+      gap: 4px;
+      height: 210px;
+      padding: 20px 2px 6px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    @media (min-width: 560px) {
+      .bars-wrap {
+        gap: 6px;
+        padding: 20px 8px 6px;
+      }
+    }
+
+    .bar-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      height: 100%;
+      gap: 6px;
+    }
+
+    .bar-val {
+      font-family: var(--font-mono);
+      font-size: 0.625rem;
+      color: var(--text-muted);
+    }
+
+    .bar-fill {
+      width: 100%;
+      max-width: 28px;
+      border-radius: 7px 7px 3px 3px;
+      background: #cbd5e1;
+      transition: height 0.4s var(--ease-out), background-color 0.25s ease;
+    }
+
+    .bar-fill--best {
+      background: linear-gradient(180deg, var(--accent-bright) 0%, var(--accent) 100%);
+      box-shadow: 0 6px 14px -4px rgba(15, 118, 110, 0.45);
+    }
+
+    .bar-fill--peak {
+      background: #fb7185;
+    }
+
+    .bar-hour {
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    /* ==========================================================================
+       9. HOW IT WORKS & PRICING
+       ========================================================================== */
+    .steps-grid {
+      display: grid;
+      gap: 20px;
+      margin-bottom: 56px;
+    }
+
+    @media (min-width: 768px) {
+      .steps-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .step-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 26px;
+      position: relative;
+    }
+
+    .step-num {
+      display: inline-grid;
+      place-items: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: var(--bg-dark);
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+
+    .billing-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-subtle);
+      margin-top: 18px;
+    }
+
+    .billing-btn {
+      padding: 8px 16px;
+      border-radius: var(--radius-pill);
+      border: none;
+      background: transparent;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .billing-btn.is-active {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      box-shadow: var(--shadow-xs);
+    }
+
+    .pricing-grid {
+      display: grid;
+      gap: 20px;
+    }
+
+    @media (min-width: 860px) {
+      .pricing-grid {
+        grid-template-columns: repeat(3, 1fr);
+        align-items: stretch;
+      }
+    }
+
+    .price-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-xl);
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .price-card--featured {
+      border: 2px solid var(--accent);
+      box-shadow: var(--shadow-lg);
+      position: relative;
+    }
+
+    .price-amount {
+      font-family: var(--font-display);
+      font-size: 2.25rem;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .price-period {
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .price-list {
+      display: grid;
+      gap: 10px;
+      font-size: 0.9rem;
+      margin-bottom: 8px;
+    }
+
+    .price-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    /* ==========================================================================
+       10. TESTIMONIALS, FAQ, CONTACT, FINAL CTA & FOOTER
+       ========================================================================== */
+    .testimonials-grid {
+      display: grid;
+      gap: 20px;
+    }
+
+    @media (min-width: 820px) {
+      .testimonials-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .quote-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .quote-stars {
+      color: #f59e0b;
+      letter-spacing: 2px;
+      font-size: 0.95rem;
+    }
+
+    .quote-text {
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+      line-height: 1.65;
+      flex: 1;
+    }
+
+    .quote-author {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .avatar-circle {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: var(--accent-tint);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-family: var(--font-display);
+      flex-shrink: 0;
+    }
+
+    /* FAQ Accordion */
+    .faq-list {
+      max-width: 820px;
+      margin-inline: auto;
+      display: grid;
+      gap: 12px;
+    }
+
+    .faq-item {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .faq-item.is-open {
+      border-color: rgba(15, 118, 110, 0.3);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .faq-trigger {
+      width: 100%;
+      text-align: left;
+      padding: 18px 22px;
+      background: transparent;
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 1.03rem;
+      color: var(--text-primary);
+    }
+
+    .faq-chevron {
+      flex-shrink: 0;
+      transition: transform 0.25s var(--ease-out);
+      color: var(--text-muted);
+    }
+
+    .faq-item.is-open .faq-chevron {
+      transform: rotate(180deg);
+      color: var(--accent);
+    }
+
+    .faq-panel {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.28s var(--ease-out);
+    }
+
+    .faq-item.is-open .faq-panel {
+      grid-template-rows: 1fr;
+    }
+
+    .faq-panel-inner {
+      overflow: hidden;
+    }
+
+    .faq-answer {
+      padding: 0 22px 20px;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      line-height: 1.65;
+    }
+
+    /* Contact Section */
+    .contact-grid {
+      display: grid;
+      gap: 28px;
+    }
+
+    @media (min-width: 900px) {
+      .contact-grid {
+        grid-template-columns: 0.9fr 1.1fr;
+        align-items: start;
+      }
+    }
+
+    .hub-list {
+      display: grid;
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .hub-item {
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .form-grid {
+      display: grid;
+      gap: 16px;
+    }
+
+    @media (min-width: 600px) {
+      .form-row-2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+      }
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-label {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .field-error {
+      font-size: 0.8125rem;
+      color: var(--danger);
+      font-weight: 500;
+      min-height: 18px;
+    }
+
+    .form-alert {
+      padding: 14px 16px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .form-alert--success {
+      background: var(--success-bg);
+      color: var(--success);
+      border: 1px solid #6ee7b7;
+    }
+
+    /* Final CTA */
+    .final-cta {
+      background:
+        radial-gradient(640px 320px at 85% 20%, rgba(20, 184, 166, 0.25), transparent 65%),
+        linear-gradient(135deg, #0f172a 0%, #113638 100%);
+      color: #ffffff;
+      border-radius: var(--radius-xl);
+      padding: 48px 28px;
+      text-align: center;
+      box-shadow: var(--shadow-lg);
+    }
+
+    @media (min-width: 768px) {
+      .final-cta {
+        padding: 64px 48px;
+      }
+    }
+
+    .final-cta h2 {
+      color: #ffffff;
+      font-size: clamp(1.75rem, 3.6vw, 2.65rem);
+      margin-bottom: 14px;
+    }
+
+    .final-cta p {
+      color: #cbd5e1;
+      max-width: 600px;
+      margin: 0 auto 28px;
+      font-size: 1.0625rem;
+    }
+
+    .final-cta-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    /* Footer */
+    .site-footer {
+      background: var(--bg-dark);
+      color: #94a3b8;
+      padding-block: 56px 32px;
+      font-size: 0.9rem;
+    }
+
+    .footer-grid {
+      display: grid;
+      gap: 32px;
+      padding-bottom: 36px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    @media (min-width: 768px) {
+      .footer-grid {
+        grid-template-columns: 1.4fr 1fr 1fr 1fr;
+      }
+    }
+
+    .footer-title {
+      color: #f8fafc;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.95rem;
+      margin-bottom: 14px;
+    }
+
+    .footer-links {
+      display: grid;
+      gap: 8px;
+    }
+
+    .footer-links a:hover {
+      color: #ffffff;
+    }
+
+    .footer-bottom {
+      padding-top: 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      font-size: 0.8125rem;
+    }
+
+    /* ==========================================================================
+       11. MODALS & TOAST NOTIFICATIONS
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 1200;
+      background: rgba(15, 23, 42, 0.62);
+      backdrop-filter: blur(4px);
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.22s ease, visibility 0.22s ease;
+    }
+
+    .modal-backdrop.is-open {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .modal-dialog {
+      width: 100%;
+      max-width: 560px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--bg-surface);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-lg);
+      padding: 26px;
+      transform: translateY(14px) scale(0.98);
+      transition: transform 0.24s var(--ease-out);
+    }
+
+    .modal-backdrop.is-open .modal-dialog {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .modal-close {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-page);
+      color: var(--text-secondary);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 5px;
+      border-radius: 12px;
+      background: var(--bg-subtle);
+      margin-bottom: 16px;
+    }
+
+    .mode-btn {
+      min-height: 38px;
+      border: none;
+      border-radius: 9px;
+      background: transparent;
+      font-weight: 600;
+      font-size: 0.875rem;
+      color: var(--text-muted);
+    }
+
+    .mode-btn.is-active {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      box-shadow: var(--shadow-xs);
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+      font-size: 0.875rem;
+      cursor: pointer;
+    }
+
+    .checkbox-row input {
+      margin-top: 3px;
+      accent-color: var(--accent);
+      width: 16px;
+      height: 16px;
+    }
+
+    .toast-region {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 1400;
+      display: grid;
+      gap: 10px;
+      max-width: 360px;
+      width: calc(100% - 32px);
+      pointer-events: none;
+    }
+
+    .toast {
+      pointer-events: auto;
+      background: var(--bg-dark);
+      color: #ffffff;
+      border-radius: 14px;
+      padding: 13px 16px;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 0.875rem;
+      animation: toastIn 0.25s var(--ease-out);
+    }
+
+    .toast--success {
+      border-left: 4px solid #34d399;
+    }
+
+    .toast--warning {
+      border-left: 4px solid #fbbf24;
+    }
+
+    .toast--info {
+      border-left: 4px solid #38bdf8;
+    }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <!-- ======================================================================
+       STICKY NAVIGATION HEADER
+       ====================================================================== -->
+  <header class="site-header" id="site-header">
+    <div class="container nav-bar">
+      <a href="#hero" class="brand" aria-label="QueueZero Home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="8"></circle>
+            <path d="M12 8v4l3 2"></path>
+            <path d="M17 17l3 3"></path>
+          </svg>
+        </span>
+        <span>QueueZero</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="#benefits" class="nav-link" data-nav-target="benefits">Benefits</a>
+        <a href="#queues" class="nav-link" data-nav-target="queues">Live Queues</a>
+        <a href="#my-pass" class="nav-link" data-nav-target="my-pass">
+          My Pass
+          <span class="nav-ticket-pill" id="nav-ticket-count" hidden>0</span>
+        </a>
+        <a href="#planner" class="nav-link" data-nav-target="planner">Time Planner</a>
+        <a href="#solutions" class="nav-link" data-nav-target="solutions">Plans</a>
+        <a href="#faq" class="nav-link" data-nav-target="faq">FAQ</a>
+        <a href="#contact" class="nav-link" data-nav-target="contact">Contact</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a href="#queues" class="btn btn--primary btn--sm nav-cta-desktop">Join a Queue</a>
+        <button type="button" class="hamburger-btn" id="hamburger-btn" aria-label="Open navigation menu" aria-expanded="false" aria-controls="mobile-menu">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M4 7h16M4 12h16M4 17h16"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="mobile-menu" id="mobile-menu" aria-label="Mobile navigation">
+      <a href="#benefits" class="mobile-nav-link" data-nav-target="benefits">Benefits</a>
+      <a href="#queues" class="mobile-nav-link" data-nav-target="queues">Live Queues</a>
+      <a href="#my-pass" class="mobile-nav-link" data-nav-target="my-pass">
+        <span>My Digital Pass</span>
+        <span class="nav-ticket-pill" id="mobile-ticket-count" hidden>0</span>
+      </a>
+      <a href="#planner" class="mobile-nav-link" data-nav-target="planner">Time Planner</a>
+      <a href="#solutions" class="mobile-nav-link" data-nav-target="solutions">Plans &amp; Pricing</a>
+      <a href="#faq" class="mobile-nav-link" data-nav-target="faq">FAQ</a>
+      <a href="#contact" class="mobile-nav-link" data-nav-target="contact">Contact</a>
+      <a href="#queues" class="btn btn--primary btn--block" style="margin-top: 8px;">Find a Live Queue</a>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <!-- ====================================================================
+         LIVE WAIT-TIME & SPOT-TIME MARQUEE BAR
+         ==================================================================== -->
+    <div class="wait-marquee-bar" id="wait-marquee-bar" role="region" aria-label="Live queue wait times and spot times">
+      <div class="container marquee-inner">
+        <span class="marquee-label">
+          <span class="live-dot live-dot--pulse" aria-hidden="true"></span>
+          <span>Live<span class="marquee-label-ext"> Wait &amp; Spot Times</span></span>
+        </span>
+        <div class="marquee-viewport">
+          <div class="marquee-track" id="wait-marquee-track">
+            <!-- Rendered via JS -->
+          </div>
+        </div>
+        <button type="button" class="marquee-toggle-btn" id="marquee-toggle-btn" aria-label="Pause live wait marquee" aria-pressed="false" title="Pause / Resume ticker">
+          ❚❚
+        </button>
+      </div>
+    </div>
+
+    <!-- ====================================================================
+         1. HERO SECTION
+         ==================================================================== -->
+    <section class="hero" id="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="hero-pill">
+            <span class="live-dot live-dot--pulse hero-pill-dot" aria-hidden="true"></span>
+            <span>Live Virtual Queues • Clinics, Service Centres &amp; Public Offices</span>
+          </div>
+
+          <h1 class="hero-title">
+            Wait anywhere.<br />
+            <span class="hero-title-accent">Arrive right on your turn.</span>
+          </h1>
+
+          <p class="hero-desc">
+            Skip crowded waiting rooms and endless paper ticket lines. Claim a live virtual spot from your browser, get a smart commute reminder, and walk straight to the counter when your number is called.
+          </p>
+
+          <div class="hero-actions">
+            <a href="#queues" class="btn btn--primary btn--lg">
+              <span>Explore Live Queues</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14"></path>
+                <path d="m12 5 7 7-7 7"></path>
+              </svg>
+            </a>
+            <a href="#my-pass" class="btn btn--secondary btn--lg">View My Digital Pass</a>
+          </div>
+
+          <div class="hero-metrics" aria-label="Platform highlights">
+            <div>
+              <div class="hero-metric-val tabular">42 min</div>
+              <div class="hero-metric-label">Avg. wait reclaimed</div>
+            </div>
+            <div>
+              <div class="hero-metric-val tabular">9 Locations</div>
+              <div class="hero-metric-label">Live civic &amp; clinic hubs</div>
+            </div>
+            <div>
+              <div class="hero-metric-val">Zero App</div>
+              <div class="hero-metric-label">Instant browser pass</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-stage">
+          <div class="hero-card" id="hero-live-widget" aria-live="polite">
+            <!-- Dynamically synced with active pass or interactive preview in JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Trust / Sector Strip -->
+    <div class="trust-strip" aria-label="Supported public and private sectors">
+      <div class="container trust-inner">
+        <span class="trust-label">Built for high-footfall queues</span>
+        <div class="trust-logos">
+          <span class="trust-logo-item">City General Clinics</span>
+          <span class="trust-logo-item">Metro Licensing Hub</span>
+          <span class="trust-logo-item">Civic Passport Registry</span>
+          <span class="trust-logo-item">Northside Diagnostics</span>
+          <span class="trust-logo-item">Municipal Permit Desk</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====================================================================
+         2. KEY FEATURES & BENEFITS SECTION
+         ==================================================================== -->
+    <section class="section" id="benefits">
+      <div class="container">
+        <div class="section-header section-header--center reveal">
+          <span class="eyebrow">Why QueueZero</span>
+          <h2 class="section-title">Turn wasted waiting-room hours back into your day</h2>
+          <p class="section-subtitle">
+            Designed around real bottlenecks at outpatient clinics, government registries, and customer service desks—without requiring app installs or logins.
+          </p>
+        </div>
+
+        <div class="benefits-grid">
+          <article class="feature-card reveal">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 14"></polyline></svg>
+            </div>
+            <h3 class="feature-title">Live Wait &amp; Commute Sync</h3>
+            <p class="feature-text">Enter your commute time and QueueZero calculates the exact minute to leave home so you arrive neither too early nor late.</p>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"></rect><path d="M7 9h10M7 13h6"></path></svg>
+            </div>
+            <h3 class="feature-title">Instant Digital Ticket &amp; QR</h3>
+            <p class="feature-text">Receive a scannable digital pass persisted safely in your browser. Refresh the page anytime without losing your spot.</p>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>
+            </div>
+            <h3 class="feature-title">Flexible +10 Min Snooze</h3>
+            <p class="feature-text">Stuck in traffic? Tap once to yield 2 places and shift your turn back 10 minutes instead of forfeiting your whole wait.</p>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+            </div>
+            <h3 class="feature-title">Priority &amp; Accessibility Tags</h3>
+            <p class="feature-text">Flag mobility assistance, senior priority, or interpreter support before arriving so service counters prepare in advance.</p>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"></path><path d="m19 9-5 5-4-4-3 3"></path></svg>
+            </div>
+            <h3 class="feature-title">Peak-Hour Crowd Forecasts</h3>
+            <p class="feature-text">Inspect hour-by-hour wait forecasts before heading out so you can pick the quietest window at clinics and public offices.</p>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"></path></svg>
+            </div>
+            <h3 class="feature-title">Private &amp; Zero-Account</h3>
+            <p class="feature-text">No passwords or tracking cookies. Your bookings, saved venues, and form drafts stay strictly on your own device.</p>
+          </article>
+        </div>
+
+        <div class="compare-grid reveal">
+          <div class="compare-box compare-box--old">
+            <div class="compare-head" style="color: var(--danger);">
+              <span>✕</span>
+              <span>Traditional Physical Queue</span>
+            </div>
+            <ul class="compare-list">
+              <li class="compare-item"><span>•</span><span>Wait 45–90 minutes in crowded chairs with zero visibility</span></li>
+              <li class="compare-item"><span>•</span><span>Step outside for 2 minutes and risk missing your name</span></li>
+              <li class="compare-item"><span>•</span><span>Guessing which morning hour has fewer walk-ins</span></li>
+              <li class="compare-item"><span>•</span><span>Higher stress and illness exposure in clinic lobbies</span></li>
+            </ul>
+          </div>
+
+          <div class="compare-box compare-box--new">
+            <div class="compare-head" style="color: var(--success);">
+              <span>✓</span>
+              <span>QueueZero Smart Arrival</span>
+            </div>
+            <ul class="compare-list">
+              <li class="compare-item"><span>•</span><span>Wait comfortably at home, work, or a nearby café</span></li>
+              <li class="compare-item"><span>•</span><span>Live countdown &amp; audio/visual chime when your turn nears</span></li>
+              <li class="compare-item"><span>•</span><span>One-tap Snooze if transit delays happen en route</span></li>
+              <li class="compare-item"><span>•</span><span>Walk in 5 minutes before service and scan your QR code</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         3. LIVE QUEUE DIRECTORY & BOOKING EXPLORER
+         ==================================================================== -->
+    <section class="section section--white" id="queues">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="eyebrow">Live Queue Explorer</span>
+          <h2 class="section-title">Choose a clinic, service centre, or public office</h2>
+          <p class="section-subtitle">
+            Browse real-time line lengths, inspect expected wait times, bookmark frequent locations, and claim a digital spot in under 15 seconds.
+          </p>
+        </div>
+
+        <div class="queue-controls reveal" role="region" aria-label="Queue filters and search">
+          <div class="filter-pills" role="tablist" aria-label="Filter venues by category">
+            <button type="button" class="filter-pill is-active" data-category="all" role="tab" aria-selected="true">All Places</button>
+            <button type="button" class="filter-pill" data-category="clinic" role="tab" aria-selected="false">Clinics</button>
+            <button type="button" class="filter-pill" data-category="service" role="tab" aria-selected="false">Service Centres</button>
+            <button type="button" class="filter-pill" data-category="public" role="tab" aria-selected="false">Public Offices</button>
+            <button type="button" class="filter-pill" data-category="saved" role="tab" aria-selected="false">Saved ★</button>
+          </div>
+
+          <div class="search-sort-row">
+            <div class="search-wrap">
+              <svg class="search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <path d="m21 21-4.3-4.3"></path>
+              </svg>
+              <label for="venue-search" class="sr-only">Search venues or services</label>
+              <input id="venue-search" type="search" class="input-control search-input" placeholder="Search venue, area, or service..." />
+            </div>
+
+            <label for="venue-sort" class="sr-only">Sort venues</label>
+            <select id="venue-sort" class="select-control select-sort">
+              <option value="wait-asc">Shortest Wait First</option>
+              <option value="queue-asc">Fewest People Ahead</option>
+              <option value="savings-desc">Most Time Saved</option>
+              <option value="name-asc">Name (A–Z)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="venues-meta">
+          <span id="venues-count-label">Showing 9 live locations</span>
+          <button type="button" class="btn btn--ghost btn--sm" id="refresh-queues-btn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path></svg>
+            <span>Refresh Live Counts</span>
+          </button>
+        </div>
+
+        <div class="venues-grid" id="venues-grid" aria-live="polite">
+          <!-- Rendered via JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         4. MY DIGITAL PASS & INTERACTIVE SIMULATOR
+         ==================================================================== -->
+    <section class="section" id="my-pass">
+      <div class="container">
+        <div class="pass-toolbar reveal">
+          <div>
+            <span class="eyebrow">Your Active Passes</span>
+            <h2 class="section-title" style="margin-bottom: 6px;">My Digital Queue Dashboard</h2>
+            <p class="section-subtitle">
+              Track your live spot, test queue progression with the demo controls, snooze if delayed, or check in with your QR pass.
+            </p>
+          </div>
+
+          <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
+            <button type="button" class="btn btn--secondary btn--sm" id="sound-toggle-btn" aria-pressed="true">
+              <span id="sound-toggle-icon" aria-hidden="true">🔔</span>
+              <span id="sound-toggle-label">Turn Alerts: On</span>
+            </button>
+            <button type="button" class="btn btn--primary btn--sm" id="quick-book-btn">+ Join Another Queue</button>
+          </div>
+        </div>
+
+        <div id="active-passes-container" class="pass-list" aria-live="polite">
+          <!-- Active tickets or empty state rendered via JS -->
+        </div>
+
+        <div class="history-panel" id="visit-history-panel" hidden>
+          <div class="history-head">
+            <h3 style="font-size: 1.0625rem;">Recent Queue History (Saved Locally)</h3>
+            <button type="button" class="btn btn--ghost btn--sm" id="clear-history-btn">Clear History</button>
+          </div>
+          <div class="history-list" id="visit-history-list"></div>
+        </div>
+
+        <!-- Wait-Room Arcade Mini-Game -->
+        <div class="arcade-panel reveal" id="wait-arcade" aria-label="Wait-Room Arcade game">
+          <div class="arcade-head">
+            <div>
+              <span class="eyebrow" style="margin-bottom: 8px;">Wait-Room Arcade</span>
+              <h3 style="font-size: 1.3rem;">Skip-the-Line Dash</h3>
+            </div>
+            <span class="badge badge--info" id="game-queue-badge">Practice Mode • Auto-pauses on your turn</span>
+          </div>
+
+          <div class="arcade-panel-grid">
+            <div>
+              <div class="arcade-hud">
+                <div class="arcade-stat">
+                  <div class="arcade-stat-k">Score</div>
+                  <div class="arcade-stat-v tabular" id="game-score">0</div>
+                </div>
+                <div class="arcade-stat">
+                  <div class="arcade-stat-k">Best (Saved)</div>
+                  <div class="arcade-stat-v tabular" id="game-best" style="color: var(--accent);">0</div>
+                </div>
+                <div class="arcade-stat">
+                  <div class="arcade-stat-k">Lives</div>
+                  <div class="arcade-stat-v" id="game-lives" aria-label="3 lives remaining">❤️❤️❤️</div>
+                </div>
+              </div>
+
+              <div class="arcade-stage">
+                <canvas id="arcade-canvas" class="arcade-canvas" width="480" height="300" tabindex="0" aria-label="Skip-the-Line Dash game canvas. Use Left and Right arrows or touch buttons to steer lanes."></canvas>
+              </div>
+
+              <div class="arcade-controls">
+                <button type="button" class="btn btn--secondary arcade-ctrl-btn" id="game-left-btn" aria-label="Move left">← Left</button>
+                <button type="button" class="btn btn--primary arcade-ctrl-btn" id="game-start-btn">▶ Start Game</button>
+                <button type="button" class="btn btn--secondary arcade-ctrl-btn" id="game-right-btn" aria-label="Move right">Right →</button>
+              </div>
+            </div>
+
+            <div class="arcade-sidebar">
+              <div class="arcade-tip-box">
+                <strong style="color: var(--text-primary);">How to Play While Waiting</strong>
+                <span>• <strong>Steer:</strong> Tap Left/Right buttons, click sides of the track, or use <code>←</code> / <code>→</code> (or <code>A</code> / <code>D</code>).</span>
+                <span>• <strong>Collect:</strong> Grab teal <strong>Fast-Pass Gems (+15)</strong> and gold <strong>Priority Stars (+40)</strong>.</span>
+                <span>• <strong>Dodge:</strong> Avoid coral <strong>WAIT Barriers</strong> across the 3 express lanes.</span>
+                <span>• <strong>Zero Missed Turns:</strong> If your digital pass reaches <em>Now Serving</em>, the game pauses automatically and chimes!</span>
+              </div>
+              <div id="game-status-note" style="font-size: 0.84375rem; color: var(--text-muted); padding: 4px 2px;">
+                High scores stay saved in your browser via localStorage.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         5. TIME-SAVED CALCULATOR & PEAK-HOUR PLANNER
+         ==================================================================== -->
+    <section class="section section--white" id="planner">
+      <div class="container">
+        <div class="section-header section-header--center reveal">
+          <span class="eyebrow">Smart Planning Tools</span>
+          <h2 class="section-title">Measure time saved &amp; pick the quietest hour</h2>
+          <p class="section-subtitle">
+            Estimate how many hours you reclaim every year—or preview hourly traffic patterns across clinics, service centres, and civic offices.
+          </p>
+        </div>
+
+        <div class="planner-grid">
+          <div class="panel-card reveal">
+            <div>
+              <h3 style="font-size: 1.25rem; margin-bottom: 4px;">Waiting-Time Savings Calculator</h3>
+              <p style="font-size: 0.9rem; color: var(--text-muted);">Adjust your routine visits to see annual time and productivity reclaimed.</p>
+            </div>
+
+            <div class="calc-fields">
+              <div>
+                <label class="field-label-row" for="calc-sector">
+                  <span>Primary Visit Type</span>
+                </label>
+                <select id="calc-sector" class="select-control">
+                  <option value="clinic">Outpatient Clinic / Diagnostics (Avg. 48 min saved)</option>
+                  <option value="service">Service &amp; Licensing Centre (Avg. 38 min saved)</option>
+                  <option value="public">Public Office / Municipal Desk (Avg. 56 min saved)</option>
+                </select>
+              </div>
+
+              <div>
+                <div class="field-label-row">
+                  <label for="calc-visits">Visits per Month</label>
+                  <span class="tabular" id="calc-visits-val">4 visits</span>
+                </div>
+                <input id="calc-visits" type="range" min="1" max="20" value="4" class="range-input" />
+              </div>
+
+              <div>
+                <div class="field-label-row">
+                  <label for="calc-wait">Typical Physical Lobby Wait</label>
+                  <span class="tabular" id="calc-wait-val">50 min</span>
+                </div>
+                <input id="calc-wait" type="range" min="15" max="120" step="5" value="50" class="range-input" />
+              </div>
+
+              <div>
+                <div class="field-label-row">
+                  <label for="calc-people">People Covered (Family / Staff)</label>
+                  <span class="tabular" id="calc-people-val">2 people</span>
+                </div>
+                <input id="calc-people" type="range" min="1" max="10" value="2" class="range-input" />
+              </div>
+            </div>
+
+            <div class="calc-results" aria-live="polite">
+              <div>
+                <div class="calc-res-val tabular" id="calc-hours-yr">76 hrs</div>
+                <div class="calc-res-lbl">Saved per year</div>
+              </div>
+              <div>
+                <div class="calc-res-val tabular" id="calc-lobby-cut">84%</div>
+                <div class="calc-res-lbl">Lobby time cut</div>
+              </div>
+              <div>
+                <div class="calc-res-val tabular" id="calc-workdays">9.5 days</div>
+                <div class="calc-res-lbl">Workdays gained</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-card reveal">
+            <div class="chart-header">
+              <div>
+                <h3 style="font-size: 1.25rem; margin-bottom: 4px;">Hourly Wait Forecast</h3>
+                <p style="font-size: 0.875rem; color: var(--text-muted);" id="chart-best-note">Best window: 2:00 PM (~11 min)</p>
+              </div>
+              <label for="chart-venue-select" class="sr-only">Select location for hourly forecast</label>
+              <select id="chart-venue-select" class="select-control" style="width: auto; max-width: 230px;"></select>
+            </div>
+
+            <div class="bars-wrap" id="forecast-bars" role="img" aria-label="Hourly wait time bar chart from 8 AM to 6 PM">
+              <!-- Rendered via JS -->
+            </div>
+
+            <div style="display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.8125rem; color: var(--text-muted);">
+              <span style="display: inline-flex; align-items: center; gap: 6px;"><span style="width: 10px; height: 10px; border-radius: 3px; background: var(--accent);"></span> Quietest Hour</span>
+              <span style="display: inline-flex; align-items: center; gap: 6px;"><span style="width: 10px; height: 10px; border-radius: 3px; background: #cbd5e1;"></span> Normal Traffic</span>
+              <span style="display: inline-flex; align-items: center; gap: 6px;"><span style="width: 10px; height: 10px; border-radius: 3px; background: #fb7185;"></span> Peak Rush</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         6. HOW IT WORKS & PRICING FOR ORGANIZATIONS
+         ==================================================================== -->
+    <section class="section" id="solutions">
+      <div class="container">
+        <div class="section-header section-header--center reveal">
+          <span class="eyebrow">How It Works</span>
+          <h2 class="section-title">From joining remotely to counter check-in in 3 steps</h2>
+          <p class="section-subtitle">Built for everyday visitors—and ready for clinics, municipal offices, and service networks to deploy in minutes.</p>
+        </div>
+
+        <div class="steps-grid">
+          <article class="step-card reveal">
+            <span class="step-num">01</span>
+            <h3 style="font-size: 1.125rem; margin-bottom: 8px;">Pick Location &amp; Service</h3>
+            <p style="font-size: 0.9375rem; color: var(--text-muted);">Select your clinic, licensing hub, or public registry and view live queue depth plus expected service speed.</p>
+          </article>
+          <article class="step-card reveal">
+            <span class="step-num">02</span>
+            <h3 style="font-size: 1.125rem; margin-bottom: 8px;">Wait Anywhere With Live ETA</h3>
+            <p style="font-size: 0.9375rem; color: var(--text-muted);">Monitor your token number in real time and receive a smart Leave-Now alert matched to your commute.</p>
+          </article>
+          <article class="step-card reveal">
+            <span class="step-num">03</span>
+            <h3 style="font-size: 1.125rem; margin-bottom: 8px;">Scan QR &amp; Step Right Up</h3>
+            <p style="font-size: 0.9375rem; color: var(--text-muted);">Arrive a few minutes before your turn, scan your pass at the reception tablet, and proceed straight to your counter.</p>
+          </article>
+        </div>
+
+        <div class="section-header section-header--center reveal" style="margin-bottom: 32px;">
+          <span class="eyebrow">For Facilities &amp; Public Centres</span>
+          <h2 class="section-title">Simple, transparent deployment plans</h2>
+          <p class="section-subtitle">Free for citizens forever. Affordable cloud-ready desk licensing for clinics, service centres, and civic agencies.</p>
+
+          <div class="billing-toggle" role="group" aria-label="Billing interval">
+            <button type="button" class="billing-btn is-active" data-billing="monthly">Monthly</button>
+            <button type="button" class="billing-btn" data-billing="annual">Annual (Save 20%)</button>
+          </div>
+        </div>
+
+        <div class="pricing-grid" id="pricing-grid">
+          <article class="price-card reveal">
+            <div>
+              <span class="badge badge--neutral">Community Starter</span>
+              <h3 style="font-size: 1.3rem; margin-top: 10px;">Single Clinic / Desk</h3>
+            </div>
+            <div>
+              <span class="price-amount tabular" data-monthly="$0" data-annual="$0">$0</span>
+              <span class="price-period">/ month</span>
+            </div>
+            <p style="font-size: 0.9rem; color: var(--text-muted);">Ideal for community clinics, local help centres, and pop-up citizen events.</p>
+            <ul class="price-list">
+              <li><span style="color: var(--success);">✓</span><span>Up to 2 service counters</span></li>
+              <li><span style="color: var(--success);">✓</span><span>Browser QR pass &amp; live wait display</span></li>
+              <li><span style="color: var(--success);">✓</span><span>Accessibility &amp; priority flagging</span></li>
+              <li><span style="color: var(--success);">✓</span><span>Daily anonymized queue stats</span></li>
+            </ul>
+            <button type="button" class="btn btn--secondary btn--block select-plan-btn" data-plan="Community Starter ($0/mo)">Choose Community</button>
+          </article>
+
+          <article class="price-card price-card--featured reveal">
+            <div>
+              <span class="badge badge--quiet">Most Popular</span>
+              <h3 style="font-size: 1.3rem; margin-top: 10px;">Civic &amp; Clinic Pro</h3>
+            </div>
+            <div>
+              <span class="price-amount tabular" data-monthly="$79" data-annual="$63">$79</span>
+              <span class="price-period">/ location / mo</span>
+            </div>
+            <p style="font-size: 0.9rem; color: var(--text-muted);">Built for busy outpatient clinics, telecom hubs, and licensing centres.</p>
+            <ul class="price-list">
+              <li><span style="color: var(--success);">✓</span><span>Up to 15 concurrent counters</span></li>
+              <li><span style="color: var(--success);">✓</span><span>Commute-synced arrival alerts &amp; Snooze</span></li>
+              <li><span style="color: var(--success);">✓</span><span>Hourly traffic forecast analytics</span></li>
+              <li><span style="color: var(--success);">✓</span><span>Lobby TV display &amp; kiosk fallback</span></li>
+            </ul>
+            <button type="button" class="btn btn--primary btn--block select-plan-btn" data-plan="Civic &amp; Clinic Pro">Request Pro Pilot</button>
+          </article>
+
+          <article class="price-card reveal">
+            <div>
+              <span class="badge badge--info">Multi-Branch</span>
+              <h3 style="font-size: 1.3rem; margin-top: 10px;">Metro Network</h3>
+            </div>
+            <div>
+              <span class="price-amount tabular" data-monthly="$249" data-annual="$199">$249</span>
+              <span class="price-period">/ network / mo</span>
+            </div>
+            <p style="font-size: 0.9rem; color: var(--text-muted);">Load-balancing across municipal offices, hospital wings, and regional hubs.</p>
+            <ul class="price-list">
+              <li><span style="color: var(--success);">✓</span><span>Unlimited branches &amp; desks</span></li>
+              <li><span style="color: var(--success);">✓</span><span>Cross-branch load overflow routing</span></li>
+              <li><span style="color: var(--success);">✓</span><span>Custom branding &amp; accessibility SLA</span></li>
+              <li><span style="color: var(--success);">✓</span><span>Dedicated onboarding &amp; export tools</span></li>
+            </ul>
+            <button type="button" class="btn btn--secondary btn--block select-plan-btn" data-plan="Metro Network">Contact Sales</button>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         7. TESTIMONIALS & SOCIAL PROOF
+         ==================================================================== -->
+    <section class="section section--white" id="testimonials">
+      <div class="container">
+        <div class="section-header section-header--center reveal">
+          <span class="eyebrow">Real-World Impact</span>
+          <h2 class="section-title">Loved by patients, citizens, and front-desk teams</h2>
+          <p class="section-subtitle">Calm lobbies, faster intake, and zero confusion over whose turn comes next.</p>
+        </div>
+
+        <div class="testimonials-grid">
+          <article class="quote-card reveal">
+            <div class="quote-stars" aria-label="5 out of 5 stars">★★★★★</div>
+            <p class="quote-text">
+              “Before QueueZero, Monday mornings meant 40 patients standing in our hallway before 9 AM. Now people wait in their cars or at home and walk in 5 minutes before their consultation.”
+            </p>
+            <div class="quote-author">
+              <div class="avatar-circle" aria-hidden="true">DR</div>
+              <div>
+                <div style="font-weight: 700; color: var(--text-primary);">Dr. Maya Rao</div>
+                <div style="font-size: 0.8125rem; color: var(--text-muted);">Director, City General Outpatient Clinic</div>
+              </div>
+            </div>
+          </article>
+
+          <article class="quote-card reveal">
+            <div class="quote-stars" aria-label="5 out of 5 stars">★★★★★</div>
+            <p class="quote-text">
+              “I renewed my driver's license during my lunch break without taking half a day off work. The commute timer told me when to leave my office, and Counter 4 called me 3 minutes after I arrived.”
+            </p>
+            <div class="quote-author">
+              <div class="avatar-circle" aria-hidden="true">DK</div>
+              <div>
+                <div style="font-weight: 700; color: var(--text-primary);">Daniel Kim</div>
+                <div style="font-size: 0.8125rem; color: var(--text-muted);">Metro Licensing Visitor</div>
+              </div>
+            </div>
+          </article>
+
+          <article class="quote-card reveal">
+            <div class="quote-stars" aria-label="5 out of 5 stars">★★★★★</div>
+            <p class="quote-text">
+              “The one-tap Snooze button saved my passport appointment when my bus got delayed. Our seniors especially appreciate the clear priority tagging and zero-app browser pass.”
+            </p>
+            <div class="quote-author">
+              <div class="avatar-circle" aria-hidden="true">AL</div>
+              <div>
+                <div style="font-weight: 700; color: var(--text-primary);">Elena Alvarez</div>
+                <div style="font-size: 0.8125rem; color: var(--text-muted);">Operations Lead, Civic Registry Office</div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         8. FAQ ACCORDION SECTION
+         ==================================================================== -->
+    <section class="section" id="faq">
+      <div class="container">
+        <div class="section-header section-header--center reveal">
+          <span class="eyebrow">Questions &amp; Answers</span>
+          <h2 class="section-title">Everything you need to know</h2>
+          <p class="section-subtitle">Practical answers for visitors joining a queue and teams looking to streamline intake.</p>
+        </div>
+
+        <div class="faq-list" id="faq-list">
+          <!-- Rendered via JS for clean ARIA accordion control -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         9. CONTACT & PILOT HUB SECTION
+         ==================================================================== -->
+    <section class="section section--white" id="contact">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="eyebrow">Contact &amp; Rollout</span>
+          <h2 class="section-title">Bring QueueZero to your clinic or civic office</h2>
+          <p class="section-subtitle">Have feedback on a location queue or want a pilot setup for your service centre? Send us a note below.</p>
+        </div>
+
+        <div class="contact-grid">
+          <div class="panel-card reveal">
+            <div>
+              <h3 style="font-size: 1.2rem; margin-bottom: 6px;">Civic &amp; Health Network Coverage</h3>
+              <p style="font-size: 0.9rem; color: var(--text-muted);">Active regional service desks operating virtual queue lanes today.</p>
+            </div>
+
+            <div class="hub-list">
+              <div class="hub-item">
+                <div>
+                  <div style="font-weight: 700; color: var(--text-primary);">Downtown Civic Complex</div>
+                  <div style="font-size: 0.8125rem; color: var(--text-muted);">3 Public Offices • Mon–Sat 8:00–18:00</div>
+                </div>
+                <span class="badge badge--quiet">Online</span>
+              </div>
+              <div class="hub-item">
+                <div>
+                  <div style="font-weight: 700; color: var(--text-primary);">Midtown Health Corridor</div>
+                  <div style="font-size: 0.8125rem; color: var(--text-muted);">4 Outpatient &amp; Lab Clinics • Daily</div>
+                </div>
+                <span class="badge badge--quiet">Online</span>
+              </div>
+              <div class="hub-item">
+                <div>
+                  <div style="font-weight: 700; color: var(--text-primary);">Westside Service Plaza</div>
+                  <div style="font-size: 0.8125rem; color: var(--text-muted);">Licensing, Telecom &amp; Utilities</div>
+                </div>
+                <span class="badge badge--quiet">Online</span>
+              </div>
+            </div>
+
+            <div style="padding-top: 10px; border-top: 1px solid var(--border-subtle); font-size: 0.9rem;">
+              <div style="margin-bottom: 6px;"><strong>Support Desk:</strong> hello@queuezero.local</div>
+              <div><strong>Pilot Hotline:</strong> +1 (555) 234-8910 (Mon–Fri, 8 AM–6 PM)</div>
+            </div>
+          </div>
+
+          <div class="panel-card reveal">
+            <form id="contact-form" class="form-grid" novalidate>
+              <div id="contact-success-box" class="form-alert form-alert--success" hidden role="status">
+                <span>✓</span>
+                <div>
+                  <strong>Inquiry saved!</strong> Thank you—your message has been recorded in your browser session and queued for follow-up.
+                </div>
+              </div>
+
+              <div class="form-row-2">
+                <div class="field-group">
+                  <label for="contact-name" class="field-label">Full Name *</label>
+                  <input id="contact-name" name="name" type="text" class="input-control" placeholder="e.g. Priya Sharma" required />
+                  <span class="field-error" id="err-contact-name" aria-live="polite"></span>
+                </div>
+
+                <div class="field-group">
+                  <label for="contact-email" class="field-label">Email Address *</label>
+                  <input id="contact-email" name="email" type="email" class="input-control" placeholder="you@organization.org" required />
+                  <span class="field-error" id="err-contact-email" aria-live="polite"></span>
+                </div>
+              </div>
+
+              <div class="form-row-2">
+                <div class="field-group">
+                  <label for="contact-type" class="field-label">Organization / Topic *</label>
+                  <select id="contact-type" name="type" class="select-control" required>
+                    <option value="">Select category...</option>
+                    <option value="Clinic / Healthcare">Clinic / Healthcare</option>
+                    <option value="Service Centre">Service / Licensing Centre</option>
+                    <option value="Public / Civic Office">Public / Civic Office</option>
+                    <option value="Visitor Feedback">Visitor Feedback</option>
+                  </select>
+                  <span class="field-error" id="err-contact-type" aria-live="polite"></span>
+                </div>
+
+                <div class="field-group">
+                  <label for="contact-plan" class="field-label">Plan Interest (Optional)</label>
+                  <input id="contact-plan" name="plan" type="text" class="input-control" placeholder="e.g. Civic &amp; Clinic Pro" />
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label for="contact-message" class="field-label">Message *</label>
+                <textarea id="contact-message" name="message" rows="4" class="textarea-control" placeholder="Tell us about your daily visitor volume, counters, or queue challenge..." required></textarea>
+                <span class="field-error" id="err-contact-message" aria-live="polite"></span>
+              </div>
+
+              <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;">
+                <span style="font-size: 0.8125rem; color: var(--text-muted);">Draft auto-saved locally in your browser.</span>
+                <button type="submit" class="btn btn--primary btn--lg" id="contact-submit-btn">Send Message</button>
+              </div>
+            </form>
+
+            <div id="recent-inquiries-wrap" hidden style="padding-top: 14px; border-top: 1px solid var(--border-subtle);">
+              <div style="font-size: 0.8125rem; font-weight: 700; color: var(--text-muted); margin-bottom: 8px; text-transform: uppercase;">Submitted Inquiries (Local)</div>
+              <div id="recent-inquiries-list" style="display: grid; gap: 8px;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         10. STRONG FINAL CALL-TO-ACTION
+         ==================================================================== -->
+    <section class="section">
+      <div class="container">
+        <div class="final-cta reveal">
+          <h2>Stop spending mornings in plastic waiting-room chairs</h2>
+          <p>Join a live virtual queue right now or book a smart arrival window—zero signups, zero downloads, and instant local ticket tracking.</p>
+          <div class="final-cta-actions">
+            <a href="#queues" class="btn btn--primary btn--lg">Claim a Virtual Spot</a>
+            <a href="#contact" class="btn btn--secondary btn--lg">Partner With QueueZero</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ======================================================================
+       11. FOOTER
+       ====================================================================== -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <a href="#hero" class="brand" style="color: #ffffff; margin-bottom: 12px;">
+            <span class="brand-mark" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"></circle><path d="M12 8v4l3 2"></path></svg>
+            </span>
+            <span>QueueZero</span>
+          </a>
+          <p style="max-width: 300px; line-height: 1.65;">
+            Smart virtual queueing and arrival orchestration for clinics, service centres, and public offices. All demo data stays privately in your browser.
+          </p>
+        </div>
+
+        <div>
+          <div class="footer-title">Navigation</div>
+          <ul class="footer-links">
+            <li><a href="#benefits">Key Benefits</a></li>
+            <li><a href="#queues">Live Queues</a></li>
+            <li><a href="#my-pass">My Digital Pass</a></li>
+            <li><a href="#planner">Time Planner</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <div class="footer-title">Sectors</div>
+          <ul class="footer-links">
+            <li><a href="#queues" data-quick-filter="clinic">Outpatient Clinics</a></li>
+            <li><a href="#queues" data-quick-filter="service">Service &amp; Licensing</a></li>
+            <li><a href="#queues" data-quick-filter="public">Public &amp; Civic Offices</a></li>
+            <li><a href="#solutions">Organization Plans</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <div class="footer-title">Browser Controls</div>
+          <p style="font-size: 0.8125rem; margin-bottom: 12px;">Tickets, saved venues, and drafts persist locally via localStorage.</p>
+          <button type="button" class="btn btn--secondary btn--sm" id="reset-demo-btn">Reset Local Data</button>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>© <span id="footer-year">2026</span> QueueZero Civic &amp; Health Queue Platform. Pure HTML, CSS &amp; Vanilla JS.</span>
+        <span>Accessible • Mobile-First • Offline-Resilient Local Pass</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ======================================================================
+       BOOKING / JOIN QUEUE MODAL
+       ====================================================================== -->
+  <div class="modal-backdrop" id="booking-modal" role="dialog" aria-modal="true" aria-labelledby="booking-modal-title" hidden>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <span class="badge badge--quiet" id="modal-venue-badge">Live Queue</span>
+          <h2 id="booking-modal-title" style="font-size: 1.4rem; margin-top: 8px;">Join Virtual Queue</h2>
+          <p id="modal-venue-sub" style="font-size: 0.875rem; color: var(--text-muted); margin-top: 3px;"></p>
+        </div>
+        <button type="button" class="modal-close" id="close-booking-modal" aria-label="Close booking dialog">✕</button>
+      </div>
+
+      <div class="mode-switch" role="group" aria-label="Booking type">
+        <button type="button" class="mode-btn is-active" id="mode-live-btn" data-mode="live">Join Live Queue Now</button>
+        <button type="button" class="mode-btn" id="mode-schedule-btn" data-mode="schedule">Schedule Slot Today</button>
+      </div>
+
+      <form id="booking-form" class="form-grid" novalidate>
+        <div class="field-group">
+          <label for="book-venue" class="field-label">Location *</label>
+          <select id="book-venue" class="select-control" required></select>
+        </div>
+
+        <div class="field-group">
+          <label for="book-service" class="field-label">Service Required *</label>
+          <select id="book-service" class="select-control" required></select>
+          <span class="field-error" id="err-book-service" aria-live="polite"></span>
+        </div>
+
+        <div class="field-group" id="schedule-slot-group" hidden>
+          <label for="book-slot" class="field-label">Preferred Arrival Window *</label>
+          <select id="book-slot" class="select-control">
+            <option value="10:30 AM – 10:45 AM">10:30 AM – 10:45 AM (Quiet)</option>
+            <option value="11:30 AM – 11:45 AM">11:30 AM – 11:45 AM (Moderate)</option>
+            <option value="2:00 PM – 2:15 PM">2:00 PM – 2:15 PM (Best Window)</option>
+            <option value="3:30 PM – 3:45 PM">3:30 PM – 3:45 PM (Quiet)</option>
+            <option value="4:45 PM – 5:00 PM">4:45 PM – 5:00 PM (Moderate)</option>
+          </select>
+        </div>
+
+        <div class="form-row-2">
+          <div class="field-group">
+            <label for="book-name" class="field-label">Visitor Full Name *</label>
+            <input id="book-name" type="text" class="input-control" placeholder="e.g. Alex Rivera" required />
+            <span class="field-error" id="err-book-name" aria-live="polite"></span>
+          </div>
+
+          <div class="field-group">
+            <label for="book-phone" class="field-label">Mobile Number (For Alerts) *</label>
+            <input id="book-phone" type="tel" class="input-control" placeholder="e.g. 555-019-2834" required />
+            <span class="field-error" id="err-book-phone" aria-live="polite"></span>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label for="book-travel" class="field-label">Your Travel Time to Venue</label>
+          <select id="book-travel" class="select-control">
+            <option value="5">Already nearby (~5 min)</option>
+            <option value="10" selected>10 minutes away</option>
+            <option value="15">15 minutes away</option>
+            <option value="25">25 minutes away</option>
+            <option value="40">40 minutes away</option>
+          </select>
+        </div>
+
+        <label class="checkbox-row">
+          <input id="book-priority" type="checkbox" />
+          <span>
+            <strong>Accessibility / Senior Priority Assistance</strong><br />
+            <span style="color: var(--text-muted); font-size: 0.8125rem;">Flag counter staff for wheelchair access, seating, or priority intake.</span>
+          </span>
+        </label>
+
+        <div id="booking-eta-preview" style="padding: 12px 14px; border-radius: 12px; background: var(--accent-tint); color: var(--accent); font-size: 0.875rem; font-weight: 600;">
+          Estimated wait: ~16 min
+        </div>
+
+        <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 4px;">
+          <button type="button" class="btn btn--secondary" id="cancel-booking-modal">Cancel</button>
+          <button type="submit" class="btn btn--primary" id="submit-booking-btn">Confirm Digital Spot</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ======================================================================
+         1. SEED DATA & CONSTANTS
+         ====================================================================== */
+      const STORAGE_KEY = 'queuezero_state_v1';
+
+      const VENUES = [
+        {
+          id: 'city-clinic',
+          name: 'City General Outpatient Clinic',
+          category: 'clinic',
+          categoryLabel: 'Clinic',
+          prefix: 'CL',
+          address: '420 Meridian Ave • Midtown',
+          hours: '08:00 – 19:00',
+          countersOpen: 4,
+          countersTotal: 5,
+          queueCount: 5,
+          avgMinPerPerson: 3.4,
+          walkInWaitMin: 58,
+          services: ['General Consultation', 'Lab & Blood Draw', 'Vaccination & Booster', 'Prescription Renewal'],
+          hourlyWait: [22, 34, 42, 38, 28, 19, 14, 18, 24, 29, 15]
+        },
+        {
+          id: 'metro-dmv',
+          name: 'Metro Licensing & DMV Hub',
+          category: 'service',
+          categoryLabel: 'Service Centre',
+          prefix: 'MV',
+          address: '108 Civic Plaza • Westside',
+          hours: '08:30 – 17:30',
+          countersOpen: 6,
+          countersTotal: 8,
+          queueCount: 11,
+          avgMinPerPerson: 2.6,
+          walkInWaitMin: 74,
+          services: ['Driver License Renewal', 'Vehicle Title & Plates', 'Real ID Verification', 'Address Update'],
+          hourlyWait: [25, 44, 52, 48, 39, 26, 17, 22, 31, 35, 20]
+        },
+        {
+          id: 'passport-office',
+          name: 'Civic Passport & Registry Office',
+          category: 'public',
+          categoryLabel: 'Public Office',
+          prefix: 'PR',
+          address: '15 Federal Square • Downtown',
+          hours: '09:00 – 17:00',
+          countersOpen: 5,
+          countersTotal: 6,
+          queueCount: 8,
+          avgMinPerPerson: 3.0,
+          walkInWaitMin: 68,
+          services: ['Passport Renewal', 'Birth & Civil Certificate', 'Document Notarization', 'Status Inquiry'],
+          hourlyWait: [20, 38, 46, 42, 32, 21, 13, 16, 25, 28, 14]
+        },
+        {
+          id: 'northside-diagnostics',
+          name: 'Northside Dental & Diagnostics',
+          category: 'clinic',
+          categoryLabel: 'Clinic',
+          prefix: 'ND',
+          address: '89 Oakridge Blvd • Northside',
+          hours: '07:30 – 18:00',
+          countersOpen: 3,
+          countersTotal: 4,
+          queueCount: 3,
+          avgMinPerPerson: 4.0,
+          walkInWaitMin: 44,
+          services: ['X-Ray & Imaging', 'Routine Dental Check', 'Fasting Blood Panel', 'Report Collection'],
+          hourlyWait: [18, 26, 30, 24, 16, 12, 10, 14, 18, 19, 11]
+        },
+        {
+          id: 'apex-telecom',
+          name: 'Apex Telecom & Utility Service Desk',
+          category: 'service',
+          categoryLabel: 'Service Centre',
+          prefix: 'AT',
+          address: '712 Market Street • Central',
+          hours: '09:00 – 20:00',
+          countersOpen: 5,
+          countersTotal: 5,
+          queueCount: 4,
+          avgMinPerPerson: 3.2,
+          walkInWaitMin: 41,
+          services: ['SIM & eSIM Replacement', 'Fiber Plan Upgrade', 'Billing Resolution', 'Device Warranty Drop-off'],
+          hourlyWait: [10, 14, 18, 22, 26, 20, 13, 16, 24, 32, 18]
+        },
+        {
+          id: 'municipal-tax',
+          name: 'Municipal Tax & Permits Bureau',
+          category: 'public',
+          categoryLabel: 'Public Office',
+          prefix: 'MT',
+          address: '200 City Hall Annex • Downtown',
+          hours: '08:30 – 16:30',
+          countersOpen: 3,
+          countersTotal: 5,
+          queueCount: 9,
+          avgMinPerPerson: 3.5,
+          walkInWaitMin: 66,
+          services: ['Property Tax Filing', 'Small Business Permit', 'Zoning Clearance', 'Fee Exemption Review'],
+          hourlyWait: [22, 36, 48, 45, 34, 24, 18, 21, 29, 24, 12]
+        },
+        {
+          id: 'harbor-urgent',
+          name: 'Harbor Community Health & Urgent Care',
+          category: 'clinic',
+          categoryLabel: 'Clinic',
+          prefix: 'HC',
+          address: '55 Bayview Road • East Harbor',
+          hours: '08:00 – 21:00',
+          countersOpen: 4,
+          countersTotal: 4,
+          queueCount: 7,
+          avgMinPerPerson: 3.3,
+          walkInWaitMin: 54,
+          services: ['Walk-in Triage', 'Pediatric Checkup', 'Minor Injury Dressing', 'Travel Immunization'],
+          hourlyWait: [16, 28, 35, 31, 24, 18, 15, 20, 26, 28, 16]
+        },
+        {
+          id: 'global-parcel',
+          name: 'National Post & Customs Clearance Desk',
+          category: 'service',
+          categoryLabel: 'Service Centre',
+          prefix: 'NP',
+          address: '305 Station Concourse • Westside',
+          hours: '08:00 – 18:30',
+          countersOpen: 4,
+          countersTotal: 6,
+          queueCount: 6,
+          avgMinPerPerson: 2.8,
+          walkInWaitMin: 49,
+          services: ['Customs Parcel Pickup', 'Registered Mail Claim', 'Identity Verification', 'Commercial Dispatch'],
+          hourlyWait: [14, 22, 29, 34, 28, 19, 12, 16, 22, 27, 15]
+        },
+        {
+          id: 'county-housing',
+          name: 'County Housing & Citizen Aid Office',
+          category: 'public',
+          categoryLabel: 'Public Office',
+          prefix: 'CH',
+          address: '910 Elmwood Ave • South District',
+          hours: '09:00 – 17:00',
+          countersOpen: 4,
+          countersTotal: 5,
+          queueCount: 4,
+          avgMinPerPerson: 3.8,
+          walkInWaitMin: 57,
+          services: ['Housing Benefit Renewal', 'Tenant Support Desk', 'Senior Subsidy Card', 'Document Submission'],
+          hourlyWait: [15, 25, 32, 36, 27, 17, 12, 15, 20, 21, 11]
+        }
+      ];
+
+      const FAQS = [
+        {
+          q: 'Do visitors need to download an app or register an account?',
+          a: 'No. QueueZero runs directly inside any mobile or desktop browser. You pick a clinic, service centre, or public office, claim a virtual spot in seconds, and receive a live QR pass stored securely in your browser.'
+        },
+        {
+          q: 'What happens if I am stuck in traffic or running 10 minutes late?',
+          a: 'Instead of losing your spot and starting over, tap "Snooze +10m" on your active pass. QueueZero smoothly shifts your position back two slots so the next visitor is served while preserving your place.'
+        },
+        {
+          q: 'How does QueueZero support seniors or visitors without smartphones?',
+          a: 'Facility staff can issue identical digital/printed tokens at a reception tablet, and family members can book on someone else’s behalf with the Accessibility / Senior Priority flag enabled.'
+        },
+        {
+          q: 'Where is my booking and contact data saved in this application?',
+          a: 'All active queue passes, visit history, saved bookmarks, and form drafts stay strictly on your own device using browser localStorage. Refreshing or reopening the page restores your pass automatically.'
+        },
+        {
+          q: 'Can clinics and public offices prioritize urgent or medical cases?',
+          a: 'Yes. Each queue supports priority intake lanes and multi-counter routing. Emergency medical triage or scheduled disability assistance is accommodated seamlessly without freezing standard wait predictions.'
+        },
+        {
+          q: 'How accurate are the live wait times and Leave-Now alerts?',
+          a: 'Wait times dynamically reflect current queue depth divided by open counters multiplied by average service pace. When you select your commute duration, QueueZero alerts you once wait time aligns with your travel window.'
+        }
+      ];
+
+      const HOURS_LABELS = ['8a', '9a', '10a', '11a', '12p', '1p', '2p', '3p', '4p', '5p', '6p'];
+
+      /* ======================================================================
+         2. STATE & LOCALSTORAGE PERSISTENCE
+         ====================================================================== */
+      function createDefaultState() {
+        return {
+          filterCategory: 'all',
+          searchQuery: '',
+          sortBy: 'wait-asc',
+          savedVenues: ['city-clinic', 'passport-office'],
+          activePasses: [],
+          history: [],
+          soundEnabled: true,
+          tokenSeq: 104,
+          billingCycle: 'monthly',
+          gameHighScore: 0,
+          bookingDraft: {
+            name: '',
+            phone: '',
+            travelMin: '10',
+            priority: false
+          },
+          contactDraft: {
+            name: '',
+            email: '',
+            type: '',
+            plan: '',
+            message: ''
+          },
+          inquiries: []
+        };
+      }
+
+      function loadState() {
+        const defaults = createDefaultState();
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return defaults;
+          const parsed = JSON.parse(raw);
+          return {
+            ...defaults,
+            ...parsed,
+            bookingDraft: { ...defaults.bookingDraft, ...(parsed.bookingDraft || {}) },
+            contactDraft: { ...defaults.contactDraft, ...(parsed.contactDraft || {}) },
+            savedVenues: Array.isArray(parsed.savedVenues) ? parsed.savedVenues : defaults.savedVenues,
+            activePasses: Array.isArray(parsed.activePasses) ? parsed.activePasses : [],
+            history: Array.isArray(parsed.history) ? parsed.history : [],
+            inquiries: Array.isArray(parsed.inquiries) ? parsed.inquiries : []
+          };
+        } catch (err) {
+          return defaults;
+        }
+      }
+
+      let state = loadState();
+      let liveVenueQueues = VENUES.map((v) => ({ ...v }));
+      let modalState = {
+        venueId: VENUES[0].id,
+        mode: 'live',
+        lastTriggerEl: null
+      };
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          // Ignore storage quota errors cleanly
+        }
+      }
+
+      /* ======================================================================
+         3. UTILITIES (SANITIZATION, QR GENERATOR, AUDIO CHIME, TOAST)
+         ====================================================================== */
+      function escapeHTML(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function getVenueById(id) {
+        return liveVenueQueues.find((v) => v.id === id) || liveVenueQueues[0];
+      }
+
+      function computeVenueWaitMin(venue) {
+        return Math.max(4, Math.round(venue.queueCount * venue.avgMinPerPerson));
+      }
+
+      function getCrowdLevel(waitMin) {
+        if (waitMin <= 16) return { label: 'Quiet', cls: 'badge--quiet' };
+        if (waitMin <= 28) return { label: 'Moderate', cls: 'badge--moderate' };
+        return { label: 'Busy', cls: 'badge--busy' };
+      }
+
+      function formatClockTime(ts) {
+        try {
+          return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        } catch (err) {
+          return 'Soon';
+        }
+      }
+
+      function playNotificationChime() {
+        if (!state.soundEnabled) return;
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const ctx = new AudioCtx();
+          const notes = [523.25, 659.25, 783.99];
+          notes.forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.value = freq;
+            gain.gain.setValueAtTime(0.001, ctx.currentTime + i * 0.11);
+            gain.gain.exponentialRampToValueAtTime(0.08, ctx.currentTime + i * 0.11 + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + i * 0.11 + 0.35);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(ctx.currentTime + i * 0.11);
+            osc.stop(ctx.currentTime + i * 0.11 + 0.36);
+          });
+        } catch (err) {
+          // Ignore blocked audio context
+        }
+      }
+
+      function showToast(message, variant = 'info') {
+        const region = document.getElementById('toast-region');
+        const toast = document.createElement('div');
+        toast.className = `toast toast--${variant}`;
+        const icon = variant === 'success' ? '✓' : variant === 'warning' ? '⚠' : 'ℹ';
+        toast.innerHTML = `<span style="font-weight:700;">${icon}</span><span>${escapeHTML(message)}</span>`;
+        region.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateY(8px)';
+          toast.style.transition = 'opacity 0.2s ease, transform 0.2s ease';
+          setTimeout(() => toast.remove(), 220);
+        }, 3800);
+      }
+
+      // Deterministic 21x21 QR-like SVG matrix with crisp finder patterns
+      function generateQrSvg(seedText, size = 128) {
+        const dim = 21;
+        let hash = 2166136261;
+        for (let i = 0; i < seedText.length; i++) {
+          hash ^= seedText.charCodeAt(i);
+          hash = Math.imul(hash, 16777619);
+        }
+
+        function isFinder(r, c) {
+          const corners = [[0, 0], [0, dim - 7], [dim - 7, 0]];
+          for (const [sr, sc] of corners) {
+            const dr = r - sr;
+            const dc = c - sc;
+            if (dr >= 0 && dr < 7 && dc >= 0 && dc < 7) {
+              const border = dr === 0 || dr === 6 || dc === 0 || dc === 6;
+              const center = dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4;
+              return { hit: true, on: border || center };
+            }
+          }
+          return { hit: false, on: false };
+        }
+
+        let rects = '';
+        for (let r = 0; r < dim; r++) {
+          for (let c = 0; c < dim; c++) {
+            const f = isFinder(r, c);
+            let on = f.on;
+            if (!f.hit) {
+              if ((r === 7 && c < 8) || (c === 7 && r < 8) || (r === 7 && c > dim - 9) || (c === dim - 8 && r < 8) || (r === dim - 8 && c < 8) || (c === 7 && r > dim - 9)) {
+                on = false;
+              } else {
+                const bitSeed = (hash ^ (r * 31 + c * 17)) >>> 0;
+                on = (bitSeed % 11) < 5;
+              }
+            }
+            if (on) {
+              rects += `<rect x="${c}" y="${r}" width="1" height="1" />`;
+            }
+          }
+        }
+        return `<svg width="${size}" height="${size}" viewBox="0 0 ${dim} ${dim}" shape-rendering="crispEdges" fill="#0f172a" aria-label="Digital pass QR code">${rects}</svg>`;
+      }
+
+      /* ======================================================================
+         4. HEADER, SCROLL SPY & MOBILE MENU
+         ====================================================================== */
+      const headerEl = document.getElementById('site-header');
+      const hamburgerBtn = document.getElementById('hamburger-btn');
+      const mobileMenu = document.getElementById('mobile-menu');
+      const navLinksAll = document.querySelectorAll('[data-nav-target]');
+
+      function toggleMobileMenu(forceState) {
+        const willOpen = typeof forceState === 'boolean' ? forceState : !mobileMenu.classList.contains('is-open');
+        mobileMenu.classList.toggle('is-open', willOpen);
+        hamburgerBtn.setAttribute('aria-expanded', String(willOpen));
+        hamburgerBtn.setAttribute('aria-label', willOpen ? 'Close navigation menu' : 'Open navigation menu');
+      }
+
+      hamburgerBtn.addEventListener('click', () => toggleMobileMenu());
+
+      mobileMenu.addEventListener('click', (e) => {
+        if (e.target.closest('a')) {
+          toggleMobileMenu(false);
+        }
+      });
+
+      window.addEventListener('scroll', () => {
+        headerEl.classList.toggle('is-scrolled', window.scrollY > 12);
+      }, { passive: true });
+
+      const sectionIds = ['benefits', 'queues', 'my-pass', 'planner', 'solutions', 'faq', 'contact'];
+      const sectionObserver = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            const id = entry.target.id;
+            navLinksAll.forEach((link) => {
+              link.classList.toggle('is-active', link.dataset.navTarget === id);
+            });
+          }
+        });
+      }, { rootMargin: '-32% 0px -55% 0px', threshold: 0.01 });
+
+      sectionIds.forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) sectionObserver.observe(el);
+      });
+
+      // Scroll reveal animations
+      const revealEls = document.querySelectorAll('.reveal');
+      const revealObserver = new IntersectionObserver((entries, observer) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.08 });
+
+      revealEls.forEach((el) => revealObserver.observe(el));
+
+      /* ======================================================================
+         5. RENDER HERO LIVE WIDGET
+         ====================================================================== */
+      function renderHeroWidget() {
+        const box = document.getElementById('hero-live-widget');
+        const active = state.activePasses[0];
+
+        if (active) {
+          const waitMin = active.status === 'ready' ? 0 : Math.max(2, active.position * 4);
+          const pct = active.status === 'ready' ? 100 : Math.min(92, Math.max(22, 100 - active.position * 14));
+          const statusBadge = active.status === 'ready'
+            ? `<span class="badge badge--quiet"><span class="live-dot live-dot--pulse"></span>Now Serving • Counter ${active.counter}</span>`
+            : `<span class="badge badge--info"><span class="live-dot live-dot--pulse"></span>Live Virtual Pass</span>`;
+
+          box.innerHTML = `
+            <div class="hero-card-top">
+              <div>
+                <div class="hero-token-label">Your Active Token</div>
+                <div class="hero-token-num tabular">${escapeHTML(active.token)}</div>
+              </div>
+              ${statusBadge}
+            </div>
+            <div class="hero-venue-title">${escapeHTML(active.venueName)}</div>
+            <div class="hero-venue-sub">${escapeHTML(active.service)} • ${escapeHTML(active.visitorName)}</div>
+            <div class="hero-eta-grid">
+              <div class="hero-eta-box">
+                <div class="hero-eta-k">Position in Line</div>
+                <div class="hero-eta-v tabular">${active.status === 'ready' ? 'Your Turn!' : `#${active.position} ahead`}</div>
+              </div>
+              <div class="hero-eta-box hero-eta-box--accent">
+                <div class="hero-eta-k">Estimated Wait</div>
+                <div class="hero-eta-v tabular">${active.status === 'ready' ? 'Proceed Now' : `~${waitMin} min`}</div>
+              </div>
+            </div>
+            <div class="hero-progress-track"><div class="hero-progress-fill" style="width:${pct}%"></div></div>
+            <div class="hero-card-foot">
+              <span>Saved locally in your browser</span>
+              <a href="#my-pass" style="color: var(--accent); font-weight: 700;">Manage Pass →</a>
+            </div>
+          `;
+          return;
+        }
+
+        // Interactive preview card when no ticket is active yet
+        const sampleVenue = getVenueById('city-clinic');
+        const sampleWait = computeVenueWaitMin(sampleVenue);
+        box.innerHTML = `
+          <div class="hero-card-top">
+            <div>
+              <div class="hero-token-label">Live Pass Preview</div>
+              <div class="hero-token-num tabular">CL-104</div>
+            </div>
+            <span class="badge badge--quiet"><span class="live-dot live-dot--pulse"></span>Live Sync Ready</span>
+          </div>
+          <div class="hero-venue-title">${escapeHTML(sampleVenue.name)}</div>
+          <div class="hero-venue-sub">General Consultation • Smart Commute Enabled</div>
+          <div class="hero-eta-grid">
+            <div class="hero-eta-box">
+              <div class="hero-eta-k">Current Queue</div>
+              <div class="hero-eta-v tabular">${sampleVenue.queueCount} ahead</div>
+            </div>
+            <div class="hero-eta-box hero-eta-box--accent">
+              <div class="hero-eta-k">Leave Home In</div>
+              <div class="hero-eta-v tabular">~${Math.max(4, sampleWait - 10)} min</div>
+            </div>
+          </div>
+          <div class="hero-progress-track"><div class="hero-progress-fill" style="width: 64%"></div></div>
+          <div class="hero-card-foot">
+            <span>Walk-in wait: ${sampleVenue.walkInWaitMin} min (save ${Math.max(15, sampleVenue.walkInWaitMin - sampleWait)} min)</span>
+            <button type="button" class="btn btn--primary btn--sm" id="hero-join-sample">Claim Spot</button>
+          </div>
+        `;
+
+        const heroJoinBtn = document.getElementById('hero-join-sample');
+        if (heroJoinBtn) {
+          heroJoinBtn.addEventListener('click', () => openBookingModal(sampleVenue.id, heroJoinBtn));
+        }
+      }
+
+      /* ======================================================================
+         6. LIVE QUEUE DIRECTORY RENDERING & FILTERING
+         ====================================================================== */
+      const venuesGrid = document.getElementById('venues-grid');
+      const venueSearchInput = document.getElementById('venue-search');
+      const venueSortSelect = document.getElementById('venue-sort');
+      const filterPills = document.querySelectorAll('.filter-pill');
+      const venuesCountLabel = document.getElementById('venues-count-label');
+
+      venueSearchInput.value = state.searchQuery;
+      venueSortSelect.value = state.sortBy;
+
+      function syncFilterPills() {
+        filterPills.forEach((pill) => {
+          const active = pill.dataset.category === state.filterCategory;
+          pill.classList.toggle('is-active', active);
+          pill.setAttribute('aria-selected', String(active));
+        });
+      }
+
+      function renderVenues() {
+        syncFilterPills();
+        const q = state.searchQuery.trim().toLowerCase();
+        let list = liveVenueQueues.filter((v) => {
+          if (state.filterCategory === 'saved') {
+            if (!state.savedVenues.includes(v.id)) return false;
+          } else if (state.filterCategory !== 'all' && v.category !== state.filterCategory) {
+            return false;
+          }
+
+          if (!q) return true;
+          const haystack = `${v.name} ${v.address} ${v.categoryLabel} ${v.services.join(' ')}`.toLowerCase();
+          return haystack.includes(q);
+        });
+
+        list = [...list].sort((a, b) => {
+          if (state.sortBy === 'wait-asc') return computeVenueWaitMin(a) - computeVenueWaitMin(b);
+          if (state.sortBy === 'queue-asc') return a.queueCount - b.queueCount;
+          if (state.sortBy === 'savings-desc') {
+            return (b.walkInWaitMin - computeVenueWaitMin(b)) - (a.walkInWaitMin - computeVenueWaitMin(a));
+          }
+          return a.name.localeCompare(b.name);
+        });
+
+        venuesCountLabel.textContent = `Showing ${list.length} of ${liveVenueQueues.length} live locations`;
+
+        if (list.length === 0) {
+          venuesGrid.innerHTML = `
+            <div class="empty-state" style="grid-column: 1 / -1;">
+              <div class="empty-icon" aria-hidden="true">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+              </div>
+              <h3 class="empty-title">No matching locations found</h3>
+              <p class="empty-desc">Try clearing your search filter or switching back to all clinics, service centres, and public offices.</p>
+              <button type="button" class="btn btn--primary" id="reset-filters-btn">Reset All Filters</button>
+            </div>
+          `;
+          document.getElementById('reset-filters-btn').addEventListener('click', () => {
+            state.filterCategory = 'all';
+            state.searchQuery = '';
+            venueSearchInput.value = '';
+            saveState();
+            renderVenues();
+          });
+          return;
+        }
+
+        venuesGrid.innerHTML = list.map((v) => {
+          const waitMin = computeVenueWaitMin(v);
+          const crowd = getCrowdLevel(waitMin);
+          const timeSaved = Math.max(12, v.walkInWaitMin - waitMin);
+          const isSaved = state.savedVenues.includes(v.id);
+          const hasPass = state.activePasses.some((p) => p.venueId === v.id);
+
+          return `
+            <article class="venue-card">
+              <div class="venue-card-head">
+                <div class="venue-badges">
+                  <span class="badge badge--neutral">${escapeHTML(v.categoryLabel)}</span>
+                  <span class="badge ${crowd.cls}"><span class="live-dot"></span>${crowd.label}</span>
+                  ${hasPass ? '<span class="badge badge--info">✓ In Line</span>' : ''}
+                </div>
+                <button type="button" class="bookmark-btn ${isSaved ? 'is-saved' : ''}" data-bookmark-id="${escapeHTML(v.id)}" aria-label="${isSaved ? 'Remove bookmark' : 'Save location'}" aria-pressed="${isSaved}">
+                  ${isSaved ? '★' : '☆'}
+                </button>
+              </div>
+
+              <div>
+                <h3 class="venue-name">${escapeHTML(v.name)}</h3>
+                <div class="venue-address">
+                  <span>${escapeHTML(v.address)} • ${escapeHTML(v.hours)}</span>
+                </div>
+              </div>
+
+              <div class="venue-stats">
+                <div>
+                  <div class="v-stat-k">Est. Wait</div>
+                  <div class="v-stat-v tabular">~${waitMin}m</div>
+                </div>
+                <div>
+                  <div class="v-stat-k">In Line</div>
+                  <div class="v-stat-v tabular">${v.queueCount} ppl</div>
+                </div>
+                <div>
+                  <div class="v-stat-k">Desks</div>
+                  <div class="v-stat-v tabular">${v.countersOpen}/${v.countersTotal}</div>
+                </div>
+              </div>
+
+              <div class="venue-savings">
+                <span>⚡ Saves ~${timeSaved} min vs. walk-in lobby</span>
+              </div>
+
+              <p class="venue-services-line"><strong>Services:</strong> ${escapeHTML(v.services.slice(0, 3).join(', '))}</p>
+
+              <div class="venue-actions">
+                <button type="button" class="btn ${hasPass ? 'btn--secondary' : 'btn--primary'} btn--sm" data-join-venue="${escapeHTML(v.id)}">
+                  ${hasPass ? 'Joined • Add Another' : 'Join Virtual Queue'}
+                </button>
+                <button type="button" class="btn btn--ghost btn--sm" data-forecast-venue="${escapeHTML(v.id)}" title="View hourly traffic">
+                  Forecast
+                </button>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      filterPills.forEach((pill) => {
+        pill.addEventListener('click', () => {
+          state.filterCategory = pill.dataset.category;
+          saveState();
+          renderVenues();
+        });
+      });
+
+      venueSearchInput.addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        saveState();
+        renderVenues();
+      });
+
+      venueSortSelect.addEventListener('change', (e) => {
+        state.sortBy = e.target.value;
+        saveState();
+        renderVenues();
+      });
+
+      venuesGrid.addEventListener('click', (e) => {
+        const bookmarkBtn = e.target.closest('[data-bookmark-id]');
+        if (bookmarkBtn) {
+          const id = bookmarkBtn.dataset.bookmarkId;
+          if (state.savedVenues.includes(id)) {
+            state.savedVenues = state.savedVenues.filter((x) => x !== id);
+            showToast('Removed from saved locations.', 'info');
+          } else {
+            state.savedVenues.push(id);
+            showToast('Saved location for quick access.', 'success');
+          }
+          saveState();
+          renderVenues();
+          return;
+        }
+
+        const joinBtn = e.target.closest('[data-join-venue]');
+        if (joinBtn) {
+          openBookingModal(joinBtn.dataset.joinVenue, joinBtn);
+          return;
+        }
+
+        const forecastBtn = e.target.closest('[data-forecast-venue]');
+        if (forecastBtn) {
+          const venueId = forecastBtn.dataset.forecastVenue;
+          const select = document.getElementById('chart-venue-select');
+          select.value = venueId;
+          renderForecastChart(venueId);
+          document.getElementById('planner').scrollIntoView({ behavior: 'smooth' });
+        }
+      });
+
+      document.getElementById('refresh-queues-btn').addEventListener('click', (e) => {
+        const btn = e.currentTarget;
+        btn.disabled = true;
+        liveVenueQueues = liveVenueQueues.map((v) => {
+          const delta = Math.floor(Math.random() * 3) - 1;
+          return { ...v, queueCount: Math.max(1, Math.min(16, v.queueCount + delta)) };
+        });
+        setTimeout(() => {
+          btn.disabled = false;
+          renderVenues();
+          renderHeroWidget();
+          renderWaitMarquee();
+          showToast('Live queue wait estimates refreshed.', 'info');
+        }, 320);
+      });
+
+      document.querySelectorAll('[data-quick-filter]').forEach((link) => {
+        link.addEventListener('click', () => {
+          state.filterCategory = link.dataset.quickFilter;
+          saveState();
+          renderVenues();
+        });
+      });
+
+      /* ======================================================================
+         7. DIGITAL QUEUE PASSES, EMPTY STATE & LIVE SIMULATION
+         ====================================================================== */
+      const activePassesContainer = document.getElementById('active-passes-container');
+      const historyPanel = document.getElementById('visit-history-panel');
+      const historyList = document.getElementById('visit-history-list');
+      const navTicketCount = document.getElementById('nav-ticket-count');
+      const mobileTicketCount = document.getElementById('mobile-ticket-count');
+
+      function updateNavTicketBadges() {
+        const count = state.activePasses.length;
+        [navTicketCount, mobileTicketCount].forEach((badge) => {
+          badge.textContent = String(count);
+          badge.hidden = count === 0;
+        });
+      }
+
+      function updateSoundToggleUI() {
+        const btn = document.getElementById('sound-toggle-btn');
+        const icon = document.getElementById('sound-toggle-icon');
+        const label = document.getElementById('sound-toggle-label');
+        btn.setAttribute('aria-pressed', String(state.soundEnabled));
+        icon.textContent = state.soundEnabled ? '🔔' : '🔕';
+        label.textContent = state.soundEnabled ? 'Turn Alerts: On' : 'Turn Alerts: Muted';
+      }
+
+      function renderWaitMarquee() {
+        const track = document.getElementById('wait-marquee-track');
+        if (!track) return;
+
+        const mySpotChips = state.activePasses.map((pass) => {
+          const waitMin = pass.status === 'ready' ? 0 : Math.max(2, pass.position * 4);
+          const spotClock = pass.status === 'ready' ? 'Now!' : formatClockTime(Date.now() + waitMin * 60000);
+          const timeText = pass.status === 'ready'
+            ? `Your Turn • Counter ${pass.counter}`
+            : `Wait ~${waitMin}m • Spot ~${spotClock}`;
+
+          return `
+            <button type="button" class="marquee-chip marquee-chip--mine" data-marquee-pass="${escapeHTML(pass.id)}">
+              <span class="marquee-dot marquee-dot--mine" aria-hidden="true"></span>
+              <strong>YOUR SPOT ${escapeHTML(pass.token)}</strong>
+              <span>${escapeHTML(pass.venueName)}</span>
+              <span class="marquee-chip-sep">•</span>
+              <span class="marquee-chip-time tabular">${escapeHTML(timeText)}</span>
+            </button>
+          `;
+        });
+
+        const venueChips = liveVenueQueues.map((v) => {
+          const waitMin = computeVenueWaitMin(v);
+          const crowd = getCrowdLevel(waitMin);
+          const dotCls = waitMin <= 16 ? 'marquee-dot--quiet' : waitMin <= 28 ? 'marquee-dot--moderate' : 'marquee-dot--busy';
+          const nextSpotClock = formatClockTime(Date.now() + waitMin * 60000);
+
+          return `
+            <button type="button" class="marquee-chip" data-marquee-venue="${escapeHTML(v.id)}" title="${escapeHTML(crowd.label)} — Click to claim spot">
+              <span class="marquee-dot ${dotCls}" aria-hidden="true"></span>
+              <span>${escapeHTML(v.name)}</span>
+              <span class="marquee-chip-sep">•</span>
+              <span class="marquee-chip-time tabular">Wait ~${waitMin}m | Spot ~${escapeHTML(nextSpotClock)}</span>
+            </button>
+          `;
+        });
+
+        const groupMarkup = [...mySpotChips, ...venueChips].join('');
+        track.innerHTML = `
+          <div class="marquee-group">${groupMarkup}</div>
+          <div class="marquee-group" aria-hidden="true">${groupMarkup}</div>
+        `;
+      }
+
+      const waitMarqueeBar = document.getElementById('wait-marquee-bar');
+      const marqueeToggleBtn = document.getElementById('marquee-toggle-btn');
+
+      marqueeToggleBtn.addEventListener('click', () => {
+        const paused = waitMarqueeBar.classList.toggle('is-paused');
+        marqueeToggleBtn.setAttribute('aria-pressed', String(paused));
+        marqueeToggleBtn.setAttribute('aria-label', paused ? 'Resume live wait marquee' : 'Pause live wait marquee');
+        marqueeToggleBtn.textContent = paused ? '▶' : '❚❚';
+      });
+
+      document.getElementById('wait-marquee-track').addEventListener('click', (e) => {
+        const passBtn = e.target.closest('[data-marquee-pass]');
+        if (passBtn) {
+          document.getElementById('my-pass').scrollIntoView({ behavior: 'smooth' });
+          return;
+        }
+        const venueBtn = e.target.closest('[data-marquee-venue]');
+        if (venueBtn) {
+          openBookingModal(venueBtn.dataset.marqueeVenue, venueBtn);
+        }
+      });
+
+      function renderActivePasses() {
+        updateNavTicketBadges();
+        updateSoundToggleUI();
+        renderHeroWidget();
+        renderWaitMarquee();
+        if (typeof syncArcadeQueueBanner === 'function') syncArcadeQueueBanner();
+
+        if (state.activePasses.length === 0) {
+          activePassesContainer.innerHTML = `
+            <div class="empty-state">
+              <div class="empty-icon" aria-hidden="true">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M7 10h6M7 14h4"></path></svg>
+              </div>
+              <h3 class="empty-title">You're not standing in any line right now</h3>
+              <p class="empty-desc">
+                Join a live queue in the directory above—or load an instant sample pass to test live position updates, commute alerts, snooze, and QR check-in.
+              </p>
+              <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 10px;">
+                <a href="#queues" class="btn btn--primary">Browse Live Queues</a>
+                <button type="button" class="btn btn--secondary" id="load-sample-pass-btn">Try Sample Active Pass</button>
+              </div>
+            </div>
+          `;
+          document.getElementById('load-sample-pass-btn').addEventListener('click', createSamplePass);
+        } else {
+          activePassesContainer.innerHTML = state.activePasses.map((pass) => {
+            const waitMin = pass.status === 'ready' ? 0 : Math.max(2, pass.position * 4);
+            const leaveIn = Math.max(0, waitMin - pass.travelMin);
+            const estTurnClock = formatClockTime(Date.now() + waitMin * 60000);
+            const isReady = pass.status === 'ready';
+            const shouldLeaveNow = !isReady && leaveIn <= 2;
+
+            let bannerHtml = '';
+            if (isReady) {
+              bannerHtml = `<div class="ticket-banner ticket-banner--ready"><span>🎉</span><span>Your turn now! Proceed directly to <strong>Counter ${pass.counter}</strong> and scan your QR pass.</span></div>`;
+            } else if (shouldLeaveNow) {
+              bannerHtml = `<div class="ticket-banner ticket-banner--leave"><span>🚶</span><span><strong>Leave now!</strong> Your ${pass.travelMin}-minute trip matches your ~${waitMin}-minute remaining wait.</span></div>`;
+            } else {
+              bannerHtml = `<div class="ticket-banner ticket-banner--wait"><span>☕</span><span>Relax where you are—leave in roughly <strong>${leaveIn} min</strong> to arrive right on time.</span></div>`;
+            }
+
+            const stageIdx = isReady ? 3 : pass.position <= 2 ? 2 : shouldLeaveNow ? 1 : 0;
+            const stages = ['Spot Claimed', 'Prepare Commute', 'Almost Ready', 'Counter Ready'];
+
+            return `
+              <article class="ticket-card" data-pass-id="${escapeHTML(pass.id)}">
+                <div class="ticket-main">
+                  <div class="ticket-head">
+                    <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+                      <span class="ticket-code-pill tabular">${escapeHTML(pass.token)}</span>
+                      <div>
+                        <h3 style="font-size: 1.15rem;">${escapeHTML(pass.venueName)}</h3>
+                        <div style="font-size: 0.84375rem; color: var(--text-muted);">
+                          ${escapeHTML(pass.service)} • ${escapeHTML(pass.visitorName)} ${pass.priority ? '• ♿ Priority' : ''}
+                        </div>
+                      </div>
+                    </div>
+                    <span class="badge ${isReady ? 'badge--quiet' : 'badge--info'}">
+                      <span class="live-dot live-dot--pulse"></span>
+                      ${isReady ? `Counter ${pass.counter}` : escapeHTML(pass.mode === 'schedule' ? `Scheduled ${pass.slot}` : 'Live Queue')}
+                    </span>
+                  </div>
+
+                  <div class="ticket-metrics">
+                    <div class="t-metric">
+                      <div class="t-metric-k">Ahead of You</div>
+                      <div class="t-metric-v tabular">${isReady ? '0 (Now!)' : `${pass.position} ${pass.position === 1 ? 'person' : 'people'}`}</div>
+                    </div>
+                    <div class="t-metric">
+                      <div class="t-metric-k">Est. Wait</div>
+                      <div class="t-metric-v tabular">${isReady ? '0 min' : `~${waitMin} min`}</div>
+                    </div>
+                    <div class="t-metric">
+                      <div class="t-metric-k">Travel Buffer</div>
+                      <div class="t-metric-v tabular">${pass.travelMin} min</div>
+                    </div>
+                    <div class="t-metric">
+                      <div class="t-metric-k">Est. Turn Time</div>
+                      <div class="t-metric-v tabular">${isReady ? 'Now!' : escapeHTML(estTurnClock)}</div>
+                    </div>
+                  </div>
+
+                  <div class="stage-steps" aria-label="Queue progress stages">
+                    ${stages.map((label, idx) => `
+                      <div class="stage-step ${idx < stageIdx ? 'is-done' : idx === stageIdx ? 'is-current' : ''}">${label}</div>
+                    `).join('')}
+                  </div>
+
+                  ${bannerHtml}
+
+                  <div class="ticket-controls">
+                    ${!isReady ? `<button type="button" class="btn btn--primary btn--sm" data-action="advance" data-id="${escapeHTML(pass.id)}">Simulate Next Called (+1)</button>` : ''}
+                    ${!isReady ? `<button type="button" class="btn btn--secondary btn--sm" data-action="snooze" data-id="${escapeHTML(pass.id)}">Snooze +10m (${pass.snoozes}/2)</button>` : ''}
+                    ${!isReady ? `<a href="#wait-arcade" class="btn btn--secondary btn--sm">🎮 Play While Waiting</a>` : ''}
+                    <button type="button" class="btn ${isReady ? 'btn--primary' : 'btn--secondary'} btn--sm" data-action="checkin" data-id="${escapeHTML(pass.id)}">Complete Check-In</button>
+                    <button type="button" class="btn btn--danger-soft btn--sm" data-action="cancel" data-id="${escapeHTML(pass.id)}">Leave Queue</button>
+                  </div>
+                </div>
+
+                <div class="ticket-stub">
+                  <div class="qr-frame">${generateQrSvg(`${pass.token}:${pass.venueId}`, 124)}</div>
+                  <div style="font-family: var(--font-mono); font-size: 0.875rem; font-weight: 700;">${escapeHTML(pass.token)}</div>
+                  <p class="stub-hint">Scan at the reception tablet or desk #${pass.counter} when called.</p>
+                </div>
+              </article>
+            `;
+          }).join('');
+        }
+
+        renderHistory();
+      }
+
+      function renderHistory() {
+        if (state.history.length === 0) {
+          historyPanel.hidden = true;
+          return;
+        }
+        historyPanel.hidden = false;
+        historyList.innerHTML = state.history.slice(0, 6).map((item) => `
+          <div class="history-row">
+            <div>
+              <strong style="font-family: var(--font-mono); color: var(--text-primary);">${escapeHTML(item.token)}</strong>
+              <span style="margin-left: 8px; font-weight: 600; color: var(--text-primary);">${escapeHTML(item.venueName)}</span>
+              <span style="color: var(--text-muted);"> — ${escapeHTML(item.service)}</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <span class="badge ${item.outcome === 'Checked In' ? 'badge--quiet' : 'badge--neutral'}">${escapeHTML(item.outcome)}</span>
+              <span style="font-size: 0.8rem; color: var(--text-muted);">${escapeHTML(formatClockTime(item.finishedAt))}</span>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      function createSamplePass() {
+        const venue = getVenueById('city-clinic');
+        state.tokenSeq += 1;
+        const pass = {
+          id: `pass-${Date.now()}`,
+          token: `${venue.prefix}-${state.tokenSeq}`,
+          venueId: venue.id,
+          venueName: venue.name,
+          service: venue.services[0],
+          visitorName: 'Demo Visitor',
+          phone: '555-014-8821',
+          travelMin: 10,
+          priority: false,
+          mode: 'live',
+          slot: '',
+          position: 3,
+          counter: 2,
+          snoozes: 0,
+          status: 'waiting',
+          createdAt: Date.now()
+        };
+        state.activePasses.unshift(pass);
+        saveState();
+        renderActivePasses();
+        showToast(`Sample pass ${pass.token} created! Click "Simulate Next Called" to test turn alerts.`, 'success');
+      }
+
+      activePassesContainer.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        const action = btn.dataset.action;
+        const id = btn.dataset.id;
+        const idx = state.activePasses.findIndex((p) => p.id === id);
+        if (idx === -1) return;
+        const pass = state.activePasses[idx];
+
+        if (action === 'advance') {
+          if (pass.position > 1) {
+            pass.position -= 1;
+            showToast(`${pass.token}: ${pass.position} ${pass.position === 1 ? 'person' : 'people'} ahead now.`, 'info');
+          } else {
+            pass.position = 0;
+            pass.status = 'ready';
+            playNotificationChime();
+            if (typeof pauseArcadeForTurn === 'function') pauseArcadeForTurn(pass);
+            showToast(`${pass.token} is NOW SERVING at Counter ${pass.counter}!`, 'success');
+          }
+          saveState();
+          renderActivePasses();
+        } else if (action === 'snooze') {
+          if (pass.snoozes >= 2) {
+            showToast('Maximum of 2 snoozes reached for this pass.', 'warning');
+            return;
+          }
+          pass.snoozes += 1;
+          pass.position += 2;
+          showToast(`${pass.token} pushed back +2 spots (~10 min buffer).`, 'info');
+          saveState();
+          renderActivePasses();
+        } else if (action === 'checkin' || action === 'cancel') {
+          const outcome = action === 'checkin' ? 'Checked In' : 'Left Queue';
+          if (action === 'cancel') {
+            const venue = liveVenueQueues.find((v) => v.id === pass.venueId);
+            if (venue) venue.queueCount = Math.max(1, venue.queueCount - 1);
+          }
+          state.activePasses.splice(idx, 1);
+          state.history.unshift({
+            token: pass.token,
+            venueName: pass.venueName,
+            service: pass.service,
+            outcome,
+            finishedAt: Date.now()
+          });
+          saveState();
+          renderActivePasses();
+          renderVenues();
+          showToast(
+            action === 'checkin'
+              ? `Checked in for ${pass.token} at ${pass.venueName}!`
+              : `Spot ${pass.token} released back to the queue.`,
+            action === 'checkin' ? 'success' : 'info'
+          );
+        }
+      });
+
+      document.getElementById('sound-toggle-btn').addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        saveState();
+        updateSoundToggleUI();
+        if (state.soundEnabled) playNotificationChime();
+      });
+
+      document.getElementById('clear-history-btn').addEventListener('click', () => {
+        state.history = [];
+        saveState();
+        renderHistory();
+        showToast('Visit history cleared.', 'info');
+      });
+
+      document.getElementById('quick-book-btn').addEventListener('click', (e) => {
+        openBookingModal(liveVenueQueues[0].id, e.currentTarget);
+      });
+
+      // Gentle automatic live simulation tick every 20 seconds
+      setInterval(() => {
+        if (state.activePasses.length === 0) return;
+        let changed = false;
+        state.activePasses.forEach((pass) => {
+          if (pass.status === 'waiting' && pass.position > 0) {
+            pass.position -= 1;
+            if (pass.position === 0) {
+              pass.status = 'ready';
+              playNotificationChime();
+              if (typeof pauseArcadeForTurn === 'function') pauseArcadeForTurn(pass);
+              showToast(`${pass.token} is NOW SERVING at Counter ${pass.counter}!`, 'success');
+            }
+            changed = true;
+          }
+        });
+        if (changed) {
+          saveState();
+          renderActivePasses();
+        }
+      }, 20000);
+
+      /* ======================================================================
+         8. BOOKING MODAL, VALIDATION & DRAFT PERSISTENCE
+         ====================================================================== */
+      const bookingModal = document.getElementById('booking-modal');
+      const bookingForm = document.getElementById('booking-form');
+      const bookVenueSelect = document.getElementById('book-venue');
+      const bookServiceSelect = document.getElementById('book-service');
+      const bookSlotGroup = document.getElementById('schedule-slot-group');
+      const bookSlotSelect = document.getElementById('book-slot');
+      const bookNameInput = document.getElementById('book-name');
+      const bookPhoneInput = document.getElementById('book-phone');
+      const bookTravelSelect = document.getElementById('book-travel');
+      const bookPriorityInput = document.getElementById('book-priority');
+      const modeLiveBtn = document.getElementById('mode-live-btn');
+      const modeScheduleBtn = document.getElementById('mode-schedule-btn');
+      const submitBookingBtn = document.getElementById('submit-booking-btn');
+
+      function populateVenueOptions() {
+        bookVenueSelect.innerHTML = liveVenueQueues.map((v) =>
+          `<option value="${escapeHTML(v.id)}">${escapeHTML(v.name)} (~${computeVenueWaitMin(v)}m)</option>`
+        ).join('');
+      }
+
+      function syncModalVenueDetails() {
+        const venue = getVenueById(bookVenueSelect.value);
+        document.getElementById('modal-venue-badge').textContent = `${venue.categoryLabel} • ${venue.queueCount} ahead`;
+        document.getElementById('modal-venue-sub').textContent = `${venue.address} • Open ${venue.hours}`;
+        bookServiceSelect.innerHTML = venue.services.map((s) =>
+          `<option value="${escapeHTML(s)}">${escapeHTML(s)}</option>`
+        ).join('');
+        const waitMin = computeVenueWaitMin(venue);
+        const travel = Number(bookTravelSelect.value || 10);
+        const leaveDelay = Math.max(0, waitMin - travel);
+        const leaveClock = formatClockTime(Date.now() + leaveDelay * 60000);
+        document.getElementById('booking-eta-preview').textContent = modalState.mode === 'live'
+          ? `Estimated wait: ~${waitMin} min • Suggested departure: ${leaveDelay <= 1 ? 'right away' : `at ~${leaveClock} (in ${leaveDelay} min)`}`
+          : `Reserved arrival check-in window • Zero lobby standing required`;
+      }
+
+      function setBookingMode(mode) {
+        modalState.mode = mode;
+        modeLiveBtn.classList.toggle('is-active', mode === 'live');
+        modeScheduleBtn.classList.toggle('is-active', mode === 'schedule');
+        bookSlotGroup.hidden = mode !== 'schedule';
+        syncModalVenueDetails();
+      }
+
+      function clearBookingErrors() {
+        ['book-name', 'book-phone', 'book-service'].forEach((id) => {
+          document.getElementById(id).classList.remove('is-invalid');
+          document.getElementById(`err-${id}`).textContent = '';
+        });
+      }
+
+      function openBookingModal(venueId, triggerEl) {
+        modalState.lastTriggerEl = triggerEl || null;
+        populateVenueOptions();
+        bookVenueSelect.value = venueId || liveVenueQueues[0].id;
+        bookNameInput.value = state.bookingDraft.name || '';
+        bookPhoneInput.value = state.bookingDraft.phone || '';
+        bookTravelSelect.value = state.bookingDraft.travelMin || '10';
+        bookPriorityInput.checked = Boolean(state.bookingDraft.priority);
+        clearBookingErrors();
+        setBookingMode('live');
+
+        bookingModal.hidden = false;
+        requestAnimationFrame(() => bookingModal.classList.add('is-open'));
+        document.body.style.overflow = 'hidden';
+        bookNameInput.focus();
+      }
+
+      function closeBookingModal() {
+        bookingModal.classList.remove('is-open');
+        document.body.style.overflow = '';
+        setTimeout(() => {
+          bookingModal.hidden = true;
+          if (modalState.lastTriggerEl && typeof modalState.lastTriggerEl.focus === 'function') {
+            modalState.lastTriggerEl.focus();
+          }
+        }, 200);
+      }
+
+      [bookNameInput, bookPhoneInput, bookTravelSelect, bookPriorityInput].forEach((el) => {
+        el.addEventListener('input', () => {
+          state.bookingDraft = {
+            name: bookNameInput.value,
+            phone: bookPhoneInput.value,
+            travelMin: bookTravelSelect.value,
+            priority: bookPriorityInput.checked
+          };
+          saveState();
+          if (el === bookNameInput || el === bookPhoneInput) {
+            el.classList.remove('is-invalid');
+            const errEl = document.getElementById(`err-${el.id}`);
+            if (errEl) errEl.textContent = '';
+          }
+          if (el === bookTravelSelect) syncModalVenueDetails();
+        });
+      });
+
+      bookVenueSelect.addEventListener('change', syncModalVenueDetails);
+      bookServiceSelect.addEventListener('change', () => {
+        bookServiceSelect.classList.remove('is-invalid');
+        document.getElementById('err-book-service').textContent = '';
+      });
+      modeLiveBtn.addEventListener('click', () => setBookingMode('live'));
+      modeScheduleBtn.addEventListener('click', () => setBookingMode('schedule'));
+      document.getElementById('close-booking-modal').addEventListener('click', closeBookingModal);
+      document.getElementById('cancel-booking-modal').addEventListener('click', closeBookingModal);
+
+      bookingModal.addEventListener('click', (e) => {
+        if (e.target === bookingModal) closeBookingModal();
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (!bookingModal.hidden) closeBookingModal();
+          if (mobileMenu.classList.contains('is-open')) toggleMobileMenu(false);
+          return;
+        }
+        if (e.key === 'Tab' && !bookingModal.hidden) {
+          const focusable = Array.from(
+            bookingModal.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])')
+          ).filter((el) => el.offsetParent !== null);
+          if (focusable.length === 0) return;
+          const first = focusable[0];
+          const last = focusable[focusable.length - 1];
+          if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault();
+            last.focus();
+          } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
+      });
+
+      bookingForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        clearBookingErrors();
+        let valid = true;
+
+        const nameVal = bookNameInput.value.trim();
+        const phoneVal = bookPhoneInput.value.trim();
+        const phoneDigits = phoneVal.replace(/\D/g, '');
+
+        if (nameVal.length < 2) {
+          bookNameInput.classList.add('is-invalid');
+          document.getElementById('err-book-name').textContent = 'Please enter your name (at least 2 characters).';
+          valid = false;
+        }
+        if (phoneDigits.length < 7) {
+          bookPhoneInput.classList.add('is-invalid');
+          document.getElementById('err-book-phone').textContent = 'Enter a valid 7+ digit mobile number for turn alerts.';
+          valid = false;
+        }
+        if (!bookServiceSelect.value) {
+          bookServiceSelect.classList.add('is-invalid');
+          document.getElementById('err-book-service').textContent = 'Please select a service.';
+          valid = false;
+        }
+
+        if (!valid) return;
+
+        submitBookingBtn.disabled = true;
+        submitBookingBtn.innerHTML = '<span class="spinner" aria-hidden="true"></span><span>Securing Spot...</span>';
+
+        setTimeout(() => {
+          const venue = getVenueById(bookVenueSelect.value);
+          state.tokenSeq += 1;
+          const counterNum = ((state.tokenSeq + venue.countersOpen) % venue.countersOpen) + 1;
+          const startPos = Math.max(1, venue.queueCount);
+
+          const newPass = {
+            id: `pass-${Date.now()}`,
+            token: `${venue.prefix}-${state.tokenSeq}`,
+            venueId: venue.id,
+            venueName: venue.name,
+            service: bookServiceSelect.value,
+            visitorName: nameVal,
+            phone: phoneVal,
+            travelMin: Number(bookTravelSelect.value || 10),
+            priority: bookPriorityInput.checked,
+            mode: modalState.mode,
+            slot: modalState.mode === 'schedule' ? bookSlotSelect.value : '',
+            position: modalState.mode === 'schedule' ? Math.max(2, Math.round(startPos / 2)) : startPos,
+            counter: counterNum,
+            snoozes: 0,
+            status: 'waiting',
+            createdAt: Date.now()
+          };
+
+          venue.queueCount += 1;
+          state.activePasses.unshift(newPass);
+          saveState();
+
+          submitBookingBtn.disabled = false;
+          submitBookingBtn.textContent = 'Confirm Digital Spot';
+          closeBookingModal();
+          renderVenues();
+          renderActivePasses();
+          playNotificationChime();
+          showToast(`Digital pass ${newPass.token} confirmed for ${venue.name}!`, 'success');
+          document.getElementById('my-pass').scrollIntoView({ behavior: 'smooth' });
+        }, 550);
+      });
+
+      /* ======================================================================
+         9. CALCULATOR & HOURLY FORECAST CHART
+         ====================================================================== */
+      const calcSector = document.getElementById('calc-sector');
+      const calcVisits = document.getElementById('calc-visits');
+      const calcWait = document.getElementById('calc-wait');
+      const calcPeople = document.getElementById('calc-people');
+
+      function updateCalculator() {
+        const visits = Number(calcVisits.value);
+        const lobbyWait = Number(calcWait.value);
+        const people = Number(calcPeople.value);
+        const arrivalBuffer = calcSector.value === 'public' ? 8 : calcSector.value === 'clinic' ? 7 : 6;
+        const savedPerVisit = Math.max(10, lobbyWait - arrivalBuffer);
+        const totalHoursYear = Math.round((savedPerVisit * visits * people * 12) / 60);
+        const cutPct = Math.round((savedPerVisit / lobbyWait) * 100);
+        const workdays = (totalHoursYear / 8).toFixed(1);
+
+        document.getElementById('calc-visits-val').textContent = `${visits} ${visits === 1 ? 'visit' : 'visits'}`;
+        document.getElementById('calc-wait-val').textContent = `${lobbyWait} min`;
+        document.getElementById('calc-people-val').textContent = `${people} ${people === 1 ? 'person' : 'people'}`;
+
+        document.getElementById('calc-hours-yr').textContent = `${totalHoursYear} hrs`;
+        document.getElementById('calc-lobby-cut').textContent = `${cutPct}%`;
+        document.getElementById('calc-workdays').textContent = `${workdays} days`;
+      }
+
+      [calcSector, calcVisits, calcWait, calcPeople].forEach((el) => {
+        el.addEventListener('input', updateCalculator);
+      });
+
+      const chartVenueSelect = document.getElementById('chart-venue-select');
+      const forecastBars = document.getElementById('forecast-bars');
+      const chartBestNote = document.getElementById('chart-best-note');
+
+      function initChartDropdown() {
+        chartVenueSelect.innerHTML = liveVenueQueues.map((v) =>
+          `<option value="${escapeHTML(v.id)}">${escapeHTML(v.name)}</option>`
+        ).join('');
+      }
+
+      function renderForecastChart(venueId) {
+        const venue = getVenueById(venueId);
+        const vals = venue.hourlyWait;
+        const maxVal = Math.max(...vals);
+        const minVal = Math.min(...vals);
+        const bestIdx = vals.indexOf(minVal);
+        const bestHourFull = ['8:00 AM', '9:00 AM', '10:00 AM', '11:00 AM', '12:00 PM', '1:00 PM', '2:00 PM', '3:00 PM', '4:00 PM', '5:00 PM', '6:00 PM'][bestIdx];
+
+        chartBestNote.textContent = `Best window: ${bestHourFull} (~${minVal} min wait)`;
+        forecastBars.innerHTML = vals.map((val, idx) => {
+          const heightPct = Math.max(16, Math.round((val / maxVal) * 100));
+          const cls = val === minVal ? 'bar-fill--best' : val >= maxVal * 0.82 ? 'bar-fill--peak' : '';
+          return `
+            <div class="bar-col" title="${HOURS_LABELS[idx]}: ~${val} min">
+              <span class="bar-val tabular">${val}m</span>
+              <div class="bar-fill ${cls}" style="height: ${heightPct}%;"></div>
+              <span class="bar-hour">${HOURS_LABELS[idx]}</span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      chartVenueSelect.addEventListener('change', (e) => renderForecastChart(e.target.value));
+
+      /* ======================================================================
+         10. PRICING TOGGLE & FAQ ACCORDION
+         ====================================================================== */
+      const billingBtns = document.querySelectorAll('.billing-btn');
+      function updateBillingUI() {
+        billingBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.billing === state.billingCycle));
+        document.querySelectorAll('.price-amount').forEach((el) => {
+          el.textContent = state.billingCycle === 'annual' ? el.dataset.annual : el.dataset.monthly;
+        });
+      }
+
+      billingBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.billingCycle = btn.dataset.billing;
+          saveState();
+          updateBillingUI();
+        });
+      });
+
+      document.querySelectorAll('.select-plan-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const planName = btn.dataset.plan;
+          const contactPlanInput = document.getElementById('contact-plan');
+          contactPlanInput.value = `${planName} (${state.billingCycle})`;
+          state.contactDraft.plan = contactPlanInput.value;
+          saveState();
+          document.getElementById('contact').scrollIntoView({ behavior: 'smooth' });
+          document.getElementById('contact-name').focus();
+          showToast(`Selected "${planName}" in the contact form below.`, 'info');
+        });
+      });
+
+      function renderFaqAccordion() {
+        const faqList = document.getElementById('faq-list');
+        faqList.innerHTML = FAQS.map((item, idx) => `
+          <div class="faq-item ${idx === 0 ? 'is-open' : ''}">
+            <button type="button" class="faq-trigger" aria-expanded="${idx === 0 ? 'true' : 'false'}" aria-controls="faq-panel-${idx}" id="faq-btn-${idx}">
+              <span>${escapeHTML(item.q)}</span>
+              <svg class="faq-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m6 9 6 6 6-6"></path>
+              </svg>
+            </button>
+            <div class="faq-panel" id="faq-panel-${idx}" role="region" aria-labelledby="faq-btn-${idx}">
+              <div class="faq-panel-inner">
+                <p class="faq-answer">${escapeHTML(item.a)}</p>
+              </div>
+            </div>
+          </div>
+        `).join('');
+
+        faqList.addEventListener('click', (e) => {
+          const btn = e.target.closest('.faq-trigger');
+          if (!btn) return;
+          const item = btn.closest('.faq-item');
+          const willOpen = !item.classList.contains('is-open');
+
+          faqList.querySelectorAll('.faq-item').forEach((other) => {
+            other.classList.remove('is-open');
+            other.querySelector('.faq-trigger').setAttribute('aria-expanded', 'false');
+          });
+
+          if (willOpen) {
+            item.classList.add('is-open');
+            btn.setAttribute('aria-expanded', 'true');
+          }
+        });
+      }
+
+      /* ======================================================================
+         11. CONTACT FORM VALIDATION, DRAFT & LOCAL SUBMISSION LOG
+         ====================================================================== */
+      const contactForm = document.getElementById('contact-form');
+      const contactFields = {
+        name: document.getElementById('contact-name'),
+        email: document.getElementById('contact-email'),
+        type: document.getElementById('contact-type'),
+        plan: document.getElementById('contact-plan'),
+        message: document.getElementById('contact-message')
+      };
+      const contactSubmitBtn = document.getElementById('contact-submit-btn');
+      const contactSuccessBox = document.getElementById('contact-success-box');
+
+      function restoreContactDraft() {
+        Object.keys(contactFields).forEach((key) => {
+          contactFields[key].value = state.contactDraft[key] || '';
+        });
+      }
+
+      Object.keys(contactFields).forEach((key) => {
+        contactFields[key].addEventListener('input', () => {
+          state.contactDraft[key] = contactFields[key].value;
+          saveState();
+          contactFields[key].classList.remove('is-invalid');
+          const errEl = document.getElementById(`err-contact-${key}`);
+          if (errEl) errEl.textContent = '';
+        });
+      });
+
+      function renderRecentInquiries() {
+        const wrap = document.getElementById('recent-inquiries-wrap');
+        const list = document.getElementById('recent-inquiries-list');
+        if (state.inquiries.length === 0) {
+          wrap.hidden = true;
+          return;
+        }
+        wrap.hidden = false;
+        list.innerHTML = state.inquiries.slice(0, 3).map((inq) => `
+          <div class="history-row">
+            <div>
+              <strong>${escapeHTML(inq.name)}</strong>
+              <span style="color: var(--text-muted);"> (${escapeHTML(inq.type)})</span>
+            </div>
+            <span class="badge badge--quiet">Recorded ${escapeHTML(formatClockTime(inq.sentAt))}</span>
+          </div>
+        `).join('');
+      }
+
+      function clearContactErrors() {
+        ['name', 'email', 'type', 'message'].forEach((k) => {
+          contactFields[k].classList.remove('is-invalid');
+          document.getElementById(`err-contact-${k}`).textContent = '';
+        });
+      }
+
+      contactForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        clearContactErrors();
+        contactSuccessBox.hidden = true;
+
+        let valid = true;
+        const nameVal = contactFields.name.value.trim();
+        const emailVal = contactFields.email.value.trim();
+        const typeVal = contactFields.type.value;
+        const msgVal = contactFields.message.value.trim();
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+        if (nameVal.length < 2) {
+          contactFields.name.classList.add('is-invalid');
+          document.getElementById('err-contact-name').textContent = 'Please provide your full name.';
+          valid = false;
+        }
+        if (!emailRegex.test(emailVal)) {
+          contactFields.email.classList.add('is-invalid');
+          document.getElementById('err-contact-email').textContent = 'Please enter a valid email address.';
+          valid = false;
+        }
+        if (!typeVal) {
+          contactFields.type.classList.add('is-invalid');
+          document.getElementById('err-contact-type').textContent = 'Select your organization or inquiry type.';
+          valid = false;
+        }
+        if (msgVal.length < 12) {
+          contactFields.message.classList.add('is-invalid');
+          document.getElementById('err-contact-message').textContent = 'Please include at least 12 characters describing your needs.';
+          valid = false;
+        }
+
+        if (!valid) return;
+
+        contactSubmitBtn.disabled = true;
+        contactSubmitBtn.innerHTML = '<span class="spinner" aria-hidden="true"></span><span>Sending...</span>';
+
+        setTimeout(() => {
+          state.inquiries.unshift({
+            name: nameVal,
+            email: emailVal,
+            type: typeVal,
+            plan: contactFields.plan.value.trim(),
+            message: msgVal,
+            sentAt: Date.now()
+          });
+          state.contactDraft = { name: '', email: '', type: '', plan: '', message: '' };
+          saveState();
+          restoreContactDraft();
+
+          contactSubmitBtn.disabled = false;
+          contactSubmitBtn.textContent = 'Send Message';
+          contactSuccessBox.hidden = false;
+          renderRecentInquiries();
+          showToast('Message saved! Thank you for reaching out to QueueZero.', 'success');
+        }, 550);
+      });
+
+      /* ======================================================================
+         12. WAIT-ROOM ARCADE MINI-GAME (SKIP-THE-LINE DASH)
+         ====================================================================== */
+      const arcadeCanvas = document.getElementById('arcade-canvas');
+      const arcadeCtx = arcadeCanvas && typeof arcadeCanvas.getContext === 'function' ? arcadeCanvas.getContext('2d') : null;
+      const gameScoreEl = document.getElementById('game-score');
+      const gameBestEl = document.getElementById('game-best');
+      const gameLivesEl = document.getElementById('game-lives');
+      const gameStartBtn = document.getElementById('game-start-btn');
+      const gameQueueBadge = document.getElementById('game-queue-badge');
+      const gameStatusNote = document.getElementById('game-status-note');
+
+      const ARCADE_W = 480;
+      const ARCADE_H = 300;
+      const LANE_CENTERS = [104, 240, 376];
+      const PLAYER_Y = 242;
+
+      const arcade = {
+        mode: 'idle',
+        lane: 1,
+        playerX: LANE_CENTERS[1],
+        score: 0,
+        lives: 3,
+        shieldFrames: 0,
+        speed: 3.3,
+        roadOffset: 0,
+        spawnTick: 0,
+        items: [],
+        particles: [],
+        rafId: null,
+        turnToken: '',
+        turnCounter: 1
+      };
+
+      function setupArcadeCanvasDPR() {
+        if (!arcadeCtx || !arcadeCanvas) return;
+        const dpr = Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
+        arcadeCanvas.width = ARCADE_W * dpr;
+        arcadeCanvas.height = ARCADE_H * dpr;
+        if (typeof arcadeCtx.setTransform === 'function') {
+          arcadeCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+      }
+
+      function playArcadeTone(freq, duration = 0.08, type = 'triangle') {
+        if (!state.soundEnabled) return;
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const ctx = new AudioCtx();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.05, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + duration + 0.01);
+        } catch (err) {
+          // Ignore audio errors
+        }
+      }
+
+      function syncArcadeQueueBanner() {
+        const readyPass = state.activePasses.find((p) => p.status === 'ready');
+        const activePass = state.activePasses[0];
+
+        if (readyPass) {
+          gameQueueBadge.className = 'badge badge--quiet';
+          gameQueueBadge.textContent = `🎉 ${readyPass.token} NOW SERVING • Counter #${readyPass.counter}`;
+        } else if (activePass) {
+          const waitMin = Math.max(2, activePass.position * 4);
+          gameQueueBadge.className = 'badge badge--info';
+          gameQueueBadge.textContent = `Synced to ${activePass.token} • #${activePass.position} ahead (~${waitMin}m)`;
+        } else {
+          gameQueueBadge.className = 'badge badge--info';
+          gameQueueBadge.textContent = 'Practice Mode • Auto-pauses on your turn';
+        }
+      }
+
+      function updateArcadeHud() {
+        gameScoreEl.textContent = String(arcade.score);
+        gameBestEl.textContent = String(state.gameHighScore || 0);
+        gameLivesEl.textContent = arcade.lives > 0 ? '❤️'.repeat(arcade.lives) : '0';
+        gameLivesEl.setAttribute('aria-label', `${arcade.lives} lives remaining`);
+
+        if (arcade.mode === 'playing') {
+          gameStartBtn.textContent = '❚❚ Pause';
+        } else if (arcade.mode === 'paused' || arcade.mode === 'turnReady') {
+          gameStartBtn.textContent = '▶ Resume';
+        } else if (arcade.mode === 'gameover') {
+          gameStartBtn.textContent = '↻ Play Again';
+        } else {
+          gameStartBtn.textContent = '▶ Start Game';
+        }
+      }
+
+      function pauseArcadeForTurn(pass) {
+        if (arcade.rafId) {
+          cancelAnimationFrame(arcade.rafId);
+          arcade.rafId = null;
+        }
+        arcade.turnToken = pass.token;
+        arcade.turnCounter = pass.counter;
+        if (arcade.mode === 'playing') {
+          arcade.mode = 'turnReady';
+          gameStatusNote.textContent = `Game paused automatically — ${pass.token} is now serving at Counter #${pass.counter}!`;
+        }
+        syncArcadeQueueBanner();
+        updateArcadeHud();
+        drawArcadeFrame();
+      }
+
+      function resetArcadeRun() {
+        arcade.lane = 1;
+        arcade.playerX = LANE_CENTERS[1];
+        arcade.score = 0;
+        arcade.lives = 3;
+        arcade.shieldFrames = 0;
+        arcade.speed = 3.3;
+        arcade.spawnTick = 0;
+        arcade.items = [];
+        arcade.particles = [];
+      }
+
+      function startOrToggleArcade() {
+        if (arcade.mode === 'playing') {
+          arcade.mode = 'paused';
+          if (arcade.rafId) {
+            cancelAnimationFrame(arcade.rafId);
+            arcade.rafId = null;
+          }
+          gameStatusNote.textContent = 'Game paused. Press Resume or Space anytime.';
+          updateArcadeHud();
+          drawArcadeFrame();
+          return;
+        }
+
+        if (arcade.mode === 'idle' || arcade.mode === 'gameover') {
+          resetArcadeRun();
+        }
+        arcade.mode = 'playing';
+        gameStatusNote.textContent = 'Dodge coral WAIT barriers & grab Fast-Pass gems!';
+        updateArcadeHud();
+        if (!arcade.rafId && typeof requestAnimationFrame === 'function') {
+          arcade.rafId = requestAnimationFrame(stepArcadeLoop);
+        }
+      }
+
+      function steerArcade(delta) {
+        if (arcade.mode === 'idle') {
+          startOrToggleArcade();
+        }
+        if (arcade.mode !== 'playing') return;
+        const next = Math.max(0, Math.min(2, arcade.lane + delta));
+        if (next !== arcade.lane) {
+          arcade.lane = next;
+          playArcadeTone(340 + next * 50, 0.04, 'sine');
+        }
+      }
+
+      function spawnArcadeWave() {
+        const barrierLane = Math.floor(Math.random() * 3);
+        const bonusLane = (barrierLane + 1 + Math.floor(Math.random() * 2)) % 3;
+        const roll = Math.random();
+
+        if (roll < 0.72) {
+          arcade.items.push({ lane: barrierLane, y: -26, kind: 'barrier' });
+        }
+        if (roll > 0.25) {
+          arcade.items.push({
+            lane: bonusLane,
+            y: -26,
+            kind: Math.random() < 0.18 ? 'star' : 'gem'
+          });
+        }
+      }
+
+      function emitArcadeBurst(x, y, color) {
+        for (let i = 0; i < 8; i++) {
+          const angle = (Math.PI * 2 * i) / 8;
+          arcade.particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * (1.5 + Math.random() * 1.8),
+            vy: Math.sin(angle) * (1.5 + Math.random() * 1.8),
+            life: 18,
+            color
+          });
+        }
+      }
+
+      function updateArcadePhysics() {
+        arcade.speed = Math.min(7.2, 3.3 + arcade.score * 0.004);
+        arcade.roadOffset = (arcade.roadOffset + arcade.speed) % 40;
+        arcade.playerX += (LANE_CENTERS[arcade.lane] - arcade.playerX) * 0.28;
+        if (arcade.shieldFrames > 0) arcade.shieldFrames -= 1;
+
+        arcade.spawnTick += 1;
+        const spawnEvery = Math.max(24, Math.round(44 - arcade.speed * 2.5));
+        if (arcade.spawnTick >= spawnEvery) {
+          arcade.spawnTick = 0;
+          spawnArcadeWave();
+        }
+
+        for (let i = arcade.items.length - 1; i >= 0; i--) {
+          const item = arcade.items[i];
+          item.y += arcade.speed;
+          const ix = LANE_CENTERS[item.lane];
+          const hitX = Math.abs(arcade.playerX - ix) < 30;
+          const hitY = Math.abs(PLAYER_Y - item.y) < 26;
+
+          if (hitX && hitY) {
+            if (item.kind === 'gem' || item.kind === 'star') {
+              const pts = item.kind === 'star' ? 40 : 15;
+              arcade.score += pts;
+              if (arcade.score > (state.gameHighScore || 0)) {
+                state.gameHighScore = arcade.score;
+                saveState();
+              }
+              emitArcadeBurst(ix, item.y, item.kind === 'star' ? '#fbbf24' : '#2dd4bf');
+              playArcadeTone(item.kind === 'star' ? 880 : 660, 0.09, 'sine');
+              arcade.items.splice(i, 1);
+              updateArcadeHud();
+              continue;
+            } else if (item.kind === 'barrier' && arcade.shieldFrames === 0) {
+              arcade.lives -= 1;
+              arcade.shieldFrames = 65;
+              emitArcadeBurst(arcade.playerX, PLAYER_Y, '#fb7185');
+              playArcadeTone(165, 0.16, 'sawtooth');
+              arcade.items.splice(i, 1);
+              if (arcade.lives <= 0) {
+                arcade.mode = 'gameover';
+                if (arcade.rafId) {
+                  cancelAnimationFrame(arcade.rafId);
+                  arcade.rafId = null;
+                }
+                gameStatusNote.textContent = `Run finished with ${arcade.score} pts! Best saved locally: ${state.gameHighScore || 0} pts.`;
+              }
+              updateArcadeHud();
+              continue;
+            }
+          }
+
+          if (item.y > ARCADE_H + 34) {
+            if (item.kind === 'barrier') {
+              arcade.score += 5;
+              if (arcade.score > (state.gameHighScore || 0)) {
+                state.gameHighScore = arcade.score;
+                saveState();
+              }
+              updateArcadeHud();
+            }
+            arcade.items.splice(i, 1);
+          }
+        }
+
+        for (let i = arcade.particles.length - 1; i >= 0; i--) {
+          const p = arcade.particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.life -= 1;
+          if (p.life <= 0) arcade.particles.splice(i, 1);
+        }
+      }
+
+      function drawArcadeOverlay(title, subtitle, accentColor) {
+        if (!arcadeCtx) return;
+        arcadeCtx.fillStyle = 'rgba(11, 19, 36, 0.78)';
+        arcadeCtx.fillRect(0, 0, ARCADE_W, ARCADE_H);
+
+        arcadeCtx.textAlign = 'center';
+        arcadeCtx.fillStyle = accentColor || '#5eead4';
+        arcadeCtx.font = '700 22px "Plus Jakarta Sans", system-ui, sans-serif';
+        arcadeCtx.fillText(title, ARCADE_W / 2, ARCADE_H / 2 - 12);
+
+        arcadeCtx.fillStyle = '#cbd5e1';
+        arcadeCtx.font = '500 13.5px Inter, system-ui, sans-serif';
+        arcadeCtx.fillText(subtitle, ARCADE_W / 2, ARCADE_H / 2 + 18);
+      }
+
+      function drawArcadeFrame() {
+        if (!arcadeCtx) return;
+        const c = arcadeCtx;
+
+        // Track background
+        c.fillStyle = '#0b1324';
+        c.fillRect(0, 0, ARCADE_W, ARCADE_H);
+
+        // Subtle lane bands
+        c.fillStyle = 'rgba(255, 255, 255, 0.025)';
+        c.fillRect(36, 0, 136, ARCADE_H);
+        c.fillRect(308, 0, 136, ARCADE_H);
+
+        // Dashed lane dividers
+        c.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+        c.lineWidth = 2;
+        if (typeof c.setLineDash === 'function') {
+          c.setLineDash([16, 24]);
+          c.lineDashOffset = -arcade.roadOffset;
+        }
+        [172, 308].forEach((x) => {
+          c.beginPath();
+          c.moveTo(x, 0);
+          c.lineTo(x, ARCADE_H);
+          c.stroke();
+        });
+        if (typeof c.setLineDash === 'function') c.setLineDash([]);
+
+        // Collectibles & barriers
+        arcade.items.forEach((item) => {
+          const x = LANE_CENTERS[item.lane];
+          if (item.kind === 'gem') {
+            c.fillStyle = '#14b8a6';
+            c.beginPath();
+            c.moveTo(x, item.y - 14);
+            c.lineTo(x + 13, item.y);
+            c.lineTo(x, item.y + 14);
+            c.lineTo(x - 13, item.y);
+            c.closePath();
+            c.fill();
+            c.fillStyle = '#ccfbf1';
+            c.fillRect(x - 3, item.y - 3, 6, 6);
+          } else if (item.kind === 'star') {
+            c.fillStyle = '#fbbf24';
+            c.beginPath();
+            c.arc(x, item.y, 13, 0, Math.PI * 2);
+            c.fill();
+            c.fillStyle = '#0f172a';
+            c.font = '800 12px Inter, sans-serif';
+            c.textAlign = 'center';
+            c.fillText('★', x, item.y + 4);
+          } else {
+            c.fillStyle = '#e11d48';
+            c.fillRect(x - 36, item.y - 13, 72, 26);
+            c.fillStyle = '#ffe4e6';
+            c.font = '700 11px "JetBrains Mono", monospace';
+            c.textAlign = 'center';
+            c.fillText('WAIT', x, item.y + 4);
+          }
+        });
+
+        // Particles
+        arcade.particles.forEach((p) => {
+          c.fillStyle = p.color;
+          c.fillRect(p.x - 2, p.y - 2, 4, 4);
+        });
+
+        // Player QZ token puck
+        const blinkSkip = arcade.shieldFrames > 0 && Math.floor(arcade.shieldFrames / 5) % 2 === 0;
+        if (!blinkSkip) {
+          c.fillStyle = 'rgba(20, 184, 166, 0.25)';
+          c.beginPath();
+          c.arc(arcade.playerX, PLAYER_Y, 24, 0, Math.PI * 2);
+          c.fill();
+
+          c.fillStyle = '#0d9488';
+          c.beginPath();
+          c.arc(arcade.playerX, PLAYER_Y, 18, 0, Math.PI * 2);
+          c.fill();
+
+          c.strokeStyle = '#99f6e4';
+          c.lineWidth = 2.5;
+          c.stroke();
+
+          c.fillStyle = '#ffffff';
+          c.font = '800 12px "Plus Jakarta Sans", sans-serif';
+          c.textAlign = 'center';
+          c.fillText('QZ', arcade.playerX, PLAYER_Y + 4);
+        }
+
+        if (arcade.mode === 'idle') {
+          drawArcadeOverlay('Skip-the-Line Dash', 'Tap Start or press Space to play while you wait', '#5eead4');
+        } else if (arcade.mode === 'paused') {
+          drawArcadeOverlay('Game Paused', 'Click Resume when you are ready', '#f8fafc');
+        } else if (arcade.mode === 'turnReady') {
+          drawArcadeOverlay(`Turn Ready! (${arcade.turnToken})`, `Proceed to Counter #${arcade.turnCounter} to check in`, '#34d399');
+        } else if (arcade.mode === 'gameover') {
+          drawArcadeOverlay(`Run Complete • ${arcade.score} pts`, `Best Score: ${state.gameHighScore || 0} pts — Click Play Again`, '#fbbf24');
+        }
+      }
+
+      function stepArcadeLoop() {
+        if (arcade.mode !== 'playing') return;
+        updateArcadePhysics();
+        drawArcadeFrame();
+        if (arcade.mode === 'playing') {
+          arcade.rafId = requestAnimationFrame(stepArcadeLoop);
+        }
+      }
+
+      gameStartBtn.addEventListener('click', () => {
+        startOrToggleArcade();
+        if (arcade.mode === 'playing' && arcadeCanvas && typeof arcadeCanvas.focus === 'function') {
+          arcadeCanvas.focus({ preventScroll: true });
+        }
+      });
+      document.getElementById('game-left-btn').addEventListener('click', () => steerArcade(-1));
+      document.getElementById('game-right-btn').addEventListener('click', () => steerArcade(1));
+
+      if (arcadeCanvas) {
+        arcadeCanvas.addEventListener('click', (e) => {
+          if (arcade.mode !== 'playing') {
+            startOrToggleArcade();
+            return;
+          }
+          const rect = arcadeCanvas.getBoundingClientRect ? arcadeCanvas.getBoundingClientRect() : { left: 0, width: ARCADE_W };
+          const relX = (e.clientX || 0) - rect.left;
+          steerArcade(relX < rect.width / 2 ? -1 : 1);
+        });
+      }
+
+      document.addEventListener('keydown', (e) => {
+        const tag = document.activeElement && document.activeElement.tagName;
+        const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+        if (typing || !bookingModal.hidden) return;
+
+        const focusedOnGame = document.activeElement === arcadeCanvas || arcade.mode === 'playing';
+        if (!focusedOnGame) return;
+
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+          e.preventDefault();
+          steerArcade(-1);
+        } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+          e.preventDefault();
+          steerArcade(1);
+        } else if ((e.key === ' ' && tag !== 'BUTTON') || e.key === 'p' || e.key === 'P') {
+          e.preventDefault();
+          startOrToggleArcade();
+        }
+      });
+
+      /* ======================================================================
+         13. FOOTER RESET & INITIAL BOOTSTRAP
+         ====================================================================== */
+      document.getElementById('reset-demo-btn').addEventListener('click', () => {
+        try {
+          localStorage.removeItem(STORAGE_KEY);
+        } catch (err) {
+          // Ignore
+        }
+        state = createDefaultState();
+        liveVenueQueues = VENUES.map((v) => ({ ...v }));
+        venueSearchInput.value = '';
+        venueSortSelect.value = state.sortBy;
+        calcSector.value = 'clinic';
+        calcVisits.value = '4';
+        calcWait.value = '50';
+        calcPeople.value = '2';
+        updateCalculator();
+        chartVenueSelect.value = liveVenueQueues[0].id;
+        renderForecastChart(liveVenueQueues[0].id);
+        contactSuccessBox.hidden = true;
+        clearContactErrors();
+        restoreContactDraft();
+        renderVenues();
+        renderActivePasses();
+        renderRecentInquiries();
+        updateBillingUI();
+        if (arcade.rafId) {
+          cancelAnimationFrame(arcade.rafId);
+          arcade.rafId = null;
+        }
+        arcade.mode = 'idle';
+        resetArcadeRun();
+        updateArcadeHud();
+        syncArcadeQueueBanner();
+        drawArcadeFrame();
+        showToast('All local QueueZero browser data has been reset.', 'info');
+      });
+
+      document.getElementById('footer-year').textContent = String(new Date().getFullYear());
+
+      // Initial render
+      setupArcadeCanvasDPR();
+      renderVenues();
+      renderActivePasses();
+      updateCalculator();
+      initChartDropdown();
+      renderForecastChart(liveVenueQueues[0].id);
+      updateBillingUI();
+      renderFaqAccordion();
+      restoreContactDraft();
+      renderRecentInquiries();
+      updateArcadeHud();
+      syncArcadeQueueBanner();
+      drawArcadeFrame();
+    })();
+  </script>
+</body>
+</html>
